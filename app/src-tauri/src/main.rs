@@ -101,7 +101,7 @@ fn ai_chat_start(
         .ok_or("no provider configured")?
         .clone();
     let provider = build_provider(&cfg, state.keys.as_ref());
-    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<core_ai::ChatChunk>();
     let app_for_task = app.clone();
     let id = cfg.id.clone();
     tauri::async_runtime::spawn(async move {
