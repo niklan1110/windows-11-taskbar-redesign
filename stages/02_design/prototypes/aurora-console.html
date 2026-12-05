@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- Concept 5: Aurora Console — Aurora Glass bar + Terminal Noir palette. Refs: aurora-glass base + 21st.dev Command Palette (ddoemonn), Refero Superset orange mono. -->
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#f4f6fb;--ink-dim:#8b8b93;--bar-bg:rgba(12,12,16,.96);--panel-bg:rgba(16,16,20,.99);--stroke:#26262e;--a1:#e8804a;--a2:#e8804a;--a3:#7bd88f;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1920px;height:1080px;overflow:hidden;font-family:"JetBrains Mono","Segoe UI",monospace;color:var(--ink);
+    background:radial-gradient(1200px 700px at 18% 82%, rgba(124,108,255,.28), transparent 60%),
+      radial-gradient(1000px 620px at 82% 24%, rgba(47,214,195,.14), transparent 60%),
+      linear-gradient(160deg,#0b0d1c 0%,#131a33 55%,#0a0c18 100%);}
+  .desktop-note{position:absolute;top:48px;left:64px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#3d4b57}
+  .window{position:absolute;top:120px;left:220px;width:900px;height:560px;border-radius:10px;border:1px solid var(--stroke);background:rgba(13,13,16,.92)}
+  .window .tb{height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--stroke)}
+  .window .dot{width:10px;height:10px;border-radius:50%}
+  .bar-wrap{position:absolute;left:50%;bottom:18px;transform:translateX(-50%)}
+  .bar{display:flex;align-items:center;gap:6px;height:60px;padding:0 14px;border-radius:14px;background:var(--bar-bg);border:1px solid var(--stroke);box-shadow:0 18px 50px rgba(0,0,0,.6)}
+  .bar>*{flex:none}
+  .icon{position:relative;width:44px;height:44px;border-radius:9px;display:grid;place-items:center;font-size:19px}
+  .icon:hover{background:var(--panel-bg)}
+  .icon.active::after{content:"";position:absolute;bottom:-6px;left:50%;translate:-50% 0;width:16px;height:3px;background:var(--a1);box-shadow:0 0 10px var(--a1)}
+  .icon.run::after{content:"";position:absolute;bottom:-6px;left:50%;translate:-50% 0;width:5px;height:3px;background:#5f6b76}
+  .search{display:flex;align-items:center;gap:10px;margin-left:8px;height:44px;width:auto;padding:0 16px;border-radius:9px;white-space:nowrap;background:rgba(255,255,255,.04);border:1px solid var(--stroke);color:var(--ink-dim);font-size:14px}
+  .search .kbd{margin-left:22px;font-size:11px;padding:3px 7px;border-radius:4px;border:1px solid var(--stroke);color:var(--a1)}
+  .sep{width:1px;height:30px;background:var(--stroke);margin:0 8px}
+  .tray{display:flex;align-items:center;gap:14px;margin-left:8px;color:var(--ink-dim);font-size:13px}
+  .clock{text-align:right;line-height:1.3;font-size:13px;color:var(--ink)}
+  .clock small{color:var(--ink-dim)}
+  .panel{position:absolute;left:50%;bottom:104px;translate:-50% 0;width:780px;border-radius:10px;padding:20px 24px 16px;background:var(--panel-bg);border:1px solid #30303a;box-shadow:0 40px 100px rgba(0,0,0,.7),0 0 60px rgba(232,128,74,.08);display:none}
+  body[data-state=search] .panel{display:block}
+  .q{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;border-radius:7px;font-size:17px;border-bottom:1px solid var(--stroke)}
+  .q .gt{color:var(--a1);font-weight:700}
+  .q .caret{width:8px;height:18px;background:var(--a1);animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .q .mic{margin-left:auto;color:#5f6b76;border:1px dashed var(--stroke);border-radius:5px;padding:4px 8px;font-size:12px}
+  .group{margin-top:16px}
+  .group h4{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#5f6b76;margin:0 4px 8px;font-weight:400}
+  .row{display:flex;align-items:center;gap:14px;padding:9px 12px;border-radius:6px;font-size:14px}
+  .row.sel{background:rgba(232,128,74,.10);outline:1px solid rgba(232,128,74,.45)}
+  .row .app{width:30px;height:30px;border-radius:5px;display:grid;place-items:center;font-size:14px;background:rgba(255,255,255,.06)}
+  .row .sub{margin-left:auto;font-size:12px;color:#5f6b76}
+  .ai{margin-top:16px;padding:14px 16px;border:1px dashed rgba(232,128,74,.5);border-radius:7px;font-size:13px;color:#b9c2c9;line-height:1.6}
+  .ai b{color:var(--a1);font-weight:600}
+  .foot{display:flex;gap:18px;margin-top:14px;padding-top:12px;border-top:1px solid var(--stroke);font-size:11.5px;color:#5f6b76}
+  .foot b{color:var(--ink);font-weight:600}
+</style></head>
+<body>
+  <div class="desktop-note">Windows 11 · Aurora Console · 1920×1080</div>
+  <div class="window"><div class="tb"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span></div></div>
+  <div class="panel">
+    <div class="q"><span class="gt">&gt;</span> report<span class="caret"></span><span class="mic">🎙 voice·v2</span></div>
+    <div class="group"><h4>Apps</h4>
+      <div class="row sel"><span class="app">▸</span> Report — Q4 · Financial Reports<span class="sub">↵ open</span></div>
+      <div class="row"><span class="app">▸</span> Reports.docx<span class="sub">recent · Word</span></div>
+    </div>
+    <div class="group"><h4>Files · os-index</h4>
+      <div class="row"><span class="app">▸</span> quarterly-report-final.xlsx<span class="sub">Documents · 2h</span></div>
+      <div class="row"><span class="app">▸</span> report_ingest.rs<span class="sub">src\search · 1d</span></div>
+    </div>
+    <div class="ai"><b>ask:ollama/llama3.1</b> — type <b>?</b> first to route the query to the assistant; it can run this same search as a tool and cite files.</div>
+    <div class="foot"><span><b>↑↓</b> navigate</span><span><b>↵</b> open</span><span><b>⌥↵</b> as admin</span><span><b>esc</b> close</span><span style="margin-left:auto">no mouse required</span></div>
+  </div>
+  <div class="bar-wrap"><div class="bar">
+    <div class="icon">⊞</div>
+    <div class="icon search">⌕ <span>search apps · files · ai</span><span class="kbd">Alt S</span></div>
+    <div class="sep"></div>
+    <div class="icon active">▣</div><div class="icon run">◍</div><div class="icon run">◈</div><div class="icon">▤</div>
+    <div class="sep"></div>
+    <div class="tray"><span>⌃</span><span>📶</span><span>🔊</span><span>🔋</span><div class="clock">10:24<br><small>12/05/26</small></div></div>
+  </div></div>
+<script>document.body.dataset.state = new URLSearchParams(location.search).get("state") || "taskbar";</script>
+</body></html>

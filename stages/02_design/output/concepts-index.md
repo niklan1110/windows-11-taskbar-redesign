@@ -12,3 +12,15 @@ Each concept must differ on ≥3 axes; rows are the axes. Screenshots: `screensh
 Distinctness check (contract rule "four recolors = fail"): layout differs on all four (floating pill / solid slab / shelf-dock / hairline bar), typography differs on all four (humanist / mono / display grotesque / neutral 450), motion differs on all four (spring+fisheye / instant / jelly overshoot / fade-only), material differs (heavy blur / matte+scanline / white glass+relief / flat paper).
 
 Check gate: owner views `screenshots/` side by side and picks a slug — recorded in `check.md` naming the chosen concept.
+
+## Aurora hybrid round 2 (owner asked: "Aurora is nice — give me hybrids")
+
+All four keep the Aurora floating-pill + bottom-slab architecture; the second name supplies the infused direction.
+
+| Concept | Fuses | Delta from Aurora Glass | Key added references |
+|---|---|---|---|
+| [Aurora Console](concepts/concept-aurora-console.md) | × Terminal Noir | opaque matte-black UI, JetBrains Mono, burnt orange, command-palette search | ddoemonn palette · Superset |
+| [Aurora Soft](concepts/concept-aurora-soft.md) | × Macaron Pop | white glass on pastel dawn sky, Nunito rounded, candy indicator + jelly springs | Dock (000h) · SayBriefly |
+| [Aurora Morning](concepts/concept-aurora-morning.md) | × Paper Minimal | daylight acrylic, hairlines, Inter 450, single violet accent, muted motion | ddoemonn palette · Minimalissimo |
+| [Aurora Halo](concepts/concept-aurora-halo.md) | × Distorted Glass | liquid displaced glass edges + violet halo rings on running apps | cult-ui Distorted Glass · Pryzm |
+
