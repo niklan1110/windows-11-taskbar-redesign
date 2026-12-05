@@ -21,7 +21,7 @@ use tauri::{
 
 use core_ai::{build_provider, ChatRequest, KeyStore, Registry};
 use core_search::{calc_eval as core_calc_eval, FrequencyDb, SearchItem, SearchService};
-use core_settings::{BarAlignment, BarPosition, ChangeBus, Settings, SettingsStore};
+use core_settings::{BarPosition, ChangeBus, Settings, SettingsStore};
 use core_shell::{
     close_window, focus_window, icon_png, launch_app as shell_launch_app, list_windows,
     minimize_window, WindowInfo,
@@ -213,13 +213,16 @@ fn bar_reposition(app: AppHandle, state: State<'_, AppState>) -> Result<(), Stri
     Ok(())
 }
 
-/// Chrome Bloom pill size in logical px (window is the bar plus tray pad).
-const BAR_W_LOGICAL: f64 = 760.0;
-const BAR_H_LOGICAL: f64 = 104.0;
-const BAR_MARGIN_LOGICAL: f64 = 12.0;
+/// Windows 11 taskbar thickness in logical px (Fluent default 48px). The bar
+/// window spans the whole screen edge like the native taskbar; content width
+/// adapts in CSS, so no fixed pill width lives in Rust anymore.
+const BAR_THICK_LOGICAL: f64 = 48.0;
 
-/// Place the bar window at the configured screen edge (F1), scaled by
-/// `bar.scale`, using physical pixels from the primary monitor.
+/// Place the bar window flush against the configured screen edge (F1) as a
+/// full-edge strip: bottom/top span the monitor width, left/right span its
+/// height; thickness follows `bar.scale` × monitor DPI. Alignment of the
+/// centered icon group is a CSS concern (`Settings.bar.alignment` →
+/// `body[data-align]` in the UI).
 fn position_bar(app: &AppHandle, settings: &Settings) {
     let Some(bar) = app.get_webview_window("bar") else {
         return;
@@ -228,43 +231,40 @@ fn position_bar(app: &AppHandle, settings: &Settings) {
         return;
     };
     let m = monitor.size();
-    let scale = monitor.scale_factor();
-    let user = f64::from(settings.bar.scale);
-    let w = (BAR_W_LOGICAL * scale * user) as u32;
-    let h = (BAR_H_LOGICAL * scale * user) as u32;
-    let margin = (BAR_MARGIN_LOGICAL * scale) as i32;
+    let total = monitor.scale_factor() * f64::from(settings.bar.scale);
+    let thick = (BAR_THICK_LOGICAL * total).max(32.0) as u32;
 
-    let (x, y) = match settings.bar.position {
+    let (w, h, x, y) = match settings.bar.position {
         BarPosition::Top | BarPosition::Bottom => {
-            let x = match settings.bar.alignment {
-                BarAlignment::Left => margin,
-                BarAlignment::Right => m.width as i32 - w as i32 - margin,
-                BarAlignment::Center => (m.width as i32 - w as i32) / 2,
-            };
             let y = match settings.bar.position {
-                BarPosition::Top => margin,
-                _ => m.height as i32 - h as i32 - margin,
+                BarPosition::Top => 0,
+                _ => m.height.saturating_sub(thick) as i32,
             };
-            (x, y)
+            (m.width, thick, 0, y)
         }
         BarPosition::Left | BarPosition::Right => {
-            // Vertical bars keep the horizontal alignment axis as vertical.
-            let y = match settings.bar.alignment {
-                BarAlignment::Left => margin,
-                BarAlignment::Right => m.height as i32 - h as i32 - margin,
-                BarAlignment::Center => (m.height as i32 - h as i32) / 2,
-            };
             let x = match settings.bar.position {
-                BarPosition::Left => margin,
-                _ => m.width as i32 - w as i32 - margin,
+                BarPosition::Left => 0,
+                _ => m.width.saturating_sub(thick) as i32,
             };
-            (x, y)
+            (thick, m.height, x, 0)
         }
     };
 
     let _ = bar.set_size(PhysicalSize::new(w, h));
     let _ = bar.set_position(PhysicalPosition::new(x, y));
     let _ = bar.set_always_on_top(true);
+
+    // Authentic Windows 11 material behind the bar. Mica fails gracefully on
+    // Win10 (the CSS dark fill is the fallback), and effect errors are
+    // non-fatal by design.
+    #[cfg(target_os = "windows")]
+    {
+        let _ = bar.set_effects(tauri::utils::config::WindowEffectsConfig {
+            effects: vec![tauri::utils::WindowEffect::MicaDark],
+            ..Default::default()
+        });
+    }
 }
 
 /// Streams the answer to the search window via `ai://chunk` events
@@ -555,9 +555,20 @@ fn main() {
             if let Some(bar) = handle.get_webview_window("bar") {
                 let _ = bar.show();
             }
-            // Center the search panel over the primary monitor.
+            // Win11 places the panel bottom-center above the taskbar, like the start menu.
             if let Some(search) = handle.get_webview_window("search") {
-                let _ = search.center();
+                if let Ok(Some(m)) = handle.primary_monitor() {
+                    if let Ok(size) = search.outer_size() {
+                        let ms = m.size();
+                        let th =
+                            (BAR_THICK_LOGICAL * m.scale_factor() * f64::from(settings.bar.scale))
+                                as u32;
+                        let gap = (8.0 * m.scale_factor()) as u32;
+                        let x = ms.width.saturating_sub(size.width) as i32 / 2;
+                        let y = ms.height.saturating_sub(size.height + th + gap) as i32;
+                        let _ = search.set_position(PhysicalPosition::new(x, y));
+                    }
+                }
                 let _ = search.hide();
                 // Hide on blur, like Win+Search (F3).
                 let w = search.clone();

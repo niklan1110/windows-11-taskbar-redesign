@@ -39,19 +39,24 @@ function runningWindow(pin) {
 
 function renderTiles() {
   tilesHost.replaceChildren();
-  pins.forEach((pin) => {
+  pins.forEach((pin, i) => {
     const hue = HUES[pin.hue] || HUES.graphite, icon = iconCache[pin.path];
-    const t = document.createElement("div");
-    t.className = "tile";
-    t.style.background = icon ? 'url("' + icon + '") center / contain no-repeat, ' + hue.bg : hue.bg;
-    t.innerHTML = icon ? "" : hue.html;
+    const b = document.createElement("button");
+    b.className = "tile-btn";
+    b.style.setProperty("--i", String(i));
     const w = runningWindow(pin);
-    t.title = pin.name + (w ? (w.focused ? " (focused)" : " (running)") : "");
-    if (w) t.insertAdjacentHTML("beforeend", '<span class="run"></span>');
-    t.addEventListener("click", () => tileClick(pin));
-    t.addEventListener("contextmenu", (e) => { e.preventDefault(); tileMenu(pin, e); });
-    tilesHost.appendChild(t);
+    b.title = pin.name + (w ? (w.focused ? " (focused)" : " (running)") : "");
+    const ic = document.createElement("span");
+    ic.className = "ticon";
+    if (icon) ic.style.background = 'url("' + icon + '") center / contain no-repeat';
+    else { ic.style.background = hue.bg; ic.innerHTML = hue.html; }
+    b.appendChild(ic);
+    if (w) b.insertAdjacentHTML("beforeend", '<span class="run"></span>');
+    b.addEventListener("click", () => tileClick(pin));
+    b.addEventListener("contextmenu", (e) => { e.preventDefault(); tileMenu(pin, e); });
+    tilesHost.appendChild(b);
   });
+  tilesHost.classList.add("seen"); // stagger only on first paint
 }
 
 function launch(pin, asAdmin) {
@@ -124,11 +129,13 @@ async function checkUpdates() {
   } catch (e) { w11toast("Update check failed: " + e); }
 }
 
-pill.addEventListener("click", openSearch); // hidden open_search command (tolerated missing)
+pill.addEventListener("click", openSearch);
+pill.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSearch(); } });
+$("startBtn").addEventListener("click", openSearch);
 
 // right-click on the bar background → system menu
 bar.addEventListener("contextmenu", (e) => {
-  if (e.target.closest(".tile")) return; // tiles open their own menu
+  if (e.target.closest(".tile-btn, .tbtn, .sz")) return; // controls own their clicks
   e.preventDefault();
   w11menu([
     { label: "Search\u2026", action: openSearch },
@@ -150,12 +157,13 @@ tick();
 setInterval(tick, 1000);
 
 function applyBarSettings(s) {
-  const b = (s && s.bar) || {}, wrap = document.querySelector(".bar-wrap"), pos = b.position || "bottom";
-  if (pos === "top") { wrap.style.bottom = "auto"; wrap.style.top = "14px"; }
-  else if (pos === "left") { wrap.style.left = "14px"; wrap.style.translate = "0 0"; }
-  else if (pos === "right") { wrap.style.left = "auto"; wrap.style.right = "14px"; wrap.style.translate = "0 0"; }
-  const sc = parseFloat(b.scale);
-  if (sc >= 0.75 && sc <= 1.5) wrap.style.scale = String(sc);
+  const b = (s && s.bar) || {};
+  const pos = ["top", "bottom", "left", "right"].includes(b.position) ? b.position : "bottom";
+  const align = ["left", "center", "right"].includes(b.alignment) ? b.alignment : "center";
+  document.body.dataset.edge = pos;
+  document.body.dataset.align = align;
+  const group = document.querySelector(".seg-center"), sc = parseFloat(b.scale);
+  if (group) group.style.zoom = sc >= 0.75 && sc <= 1.5 ? String(sc) : "1";
 }
 
 async function boot() {

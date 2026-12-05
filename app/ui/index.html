@@ -1,7 +1,7 @@
 <!doctype html>
-<!-- Chrome Bloom bar — ported from stages/02_design/prototypes/chrome-bloom.html.
-     Brand tiles keep original colors; amber bars mark running apps.
-     Tiles are data-driven: settings.pins (see bar.js), app_icon() icons when available. -->
+<!-- Chrome Bloom bar — Windows 11 Fluent taskbar layout (user reference):
+     full-edge mica strip, centered icon group, right tray cluster.
+     Brand tiles keep original colors; amber underline = running (bar.js). -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -13,22 +13,40 @@
     body::after { display: none; }
   </style>
 </head>
-<body>
+<body data-edge="bottom" data-align="center">
   <div class="bar-wrap">
-    <div class="bar metal" id="bar">
-      <div class="sz" id="searchPill" title="Open search (Alt+S)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
-        </svg>
-        <span>Search apps, files, AI…</span><span class="kbd">Alt S</span>
+    <div class="bar" id="bar">
+      <div class="seg-left"></div>
+      <div class="seg-center">
+        <button class="tbtn" id="startBtn" title="Open search (Alt+S)" aria-label="Open search">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="3.5" y="3.5" width="7.6" height="7.6" rx="1.6" fill="#f97316" />
+            <rect x="12.9" y="3.5" width="7.6" height="7.6" rx="1.6" fill="#f97316" opacity="0.82" />
+            <rect x="3.5" y="12.9" width="7.6" height="7.6" rx="1.6" fill="#f97316" opacity="0.82" />
+            <rect x="12.9" y="12.9" width="7.6" height="7.6" rx="1.6" fill="#f97316" opacity="0.64" />
+          </svg>
+        </button>
+        <div class="tiles" id="tiles"></div>
+        <div class="sz" id="searchPill" role="button" tabindex="0" title="Search apps, files, AI (Alt+S)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
+          </svg>
+          <span>Search</span>
+        </div>
       </div>
-      <div class="sep"></div>
-      <div class="tiles" id="tiles"></div>
-      <div class="sep"></div>
-      <div class="tray">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10.5 10.5 0 0 1 13 0M8.5 16a6 6 0 0 1 7 0" /><circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none" /></svg>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 5 9H2v6h3l6 4zM15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /></svg>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="8" width="17" height="8" rx="2" /><path d="M21.5 11v2" stroke-width="2.6" /><rect x="4" y="10" width="10" height="4" rx="1" fill="#ea580c" stroke="none" /></svg>
+      <div class="seg-right tray">
+        <button class="tbtn tray-ico" title="Hidden icons" aria-label="Hidden icons">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6" /></svg>
+        </button>
+        <button class="tbtn tray-ico" title="Network" aria-label="Network">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10.5 10.5 0 0 1 13 0M8.5 16a6 6 0 0 1 7 0" /><circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none" /></svg>
+        </button>
+        <button class="tbtn tray-ico" title="Volume" aria-label="Volume">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 5 9H2v6h3l6 4zM15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /></svg>
+        </button>
+        <button class="tbtn tray-ico" title="Battery" aria-label="Battery">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="8" width="17" height="8" rx="2" /><path d="M21.5 11v2" stroke-width="2.6" /><rect x="4" y="10" width="10" height="4" rx="1" fill="#ea580c" stroke="none" /></svg>
+        </button>
         <div class="clock" id="clock">10:24<small>12/05/2026</small></div>
       </div>
     </div>
