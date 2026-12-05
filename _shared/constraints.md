@@ -24,7 +24,10 @@ Hard constraints the owner has stated. Every stage must honor these; changing on
 Before finalizing the spec, gather what users commonly find **missing or annoying in the default Windows taskbar** (Reddit, forums, reviews) and fold supported findings into the spec with sources.
 
 ## Open decisions (not yet locked — answers land here)
-- Packaging/signing for releases.
+- (none — all resolved)
+
+## Resolved 2026-12-05 (stage 03)
+- Packaging/signing v1: **unsigned NSIS installer + portable .exe via Tauri bundler, with `CHECKSUMS.txt` (SHA-256) published per GitHub Release**; updater verifies checksum before install. Fast-follow: **Azure Trusted Signing** (~$10/mo, OSS) once publisher identity can be verified; Authenticode OV/EV as alternative if budget allows.
 
 ## Resolved 2026-12-05 (owner answers to setup/questionnaire.md)
 - Integration model: **overlay first, replacement later** — v1 is an always-on-top bar; tray/integration code behind a seam so a full Explorer-replacement mode is a v2 epic, not a rewrite.
