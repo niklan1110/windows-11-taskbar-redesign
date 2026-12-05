@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- Concept 2: Terminal Noir — keyboard-first dev console. Refs: 21st.dev Command Palette (ddoemonn/interior.dev), Animated AI Chat (jatin-yadav05); Refero: Superset "terminals with stage lighting" (burnt orange mono labels), JetBrains dark stage. -->
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d0d10; --surface:#141418; --surface2:#1a1a20; --stroke:#26262e;
+    --ink:#f2f2f0; --dim:#8b8b93; --acc:#e8804a; --acc-deep:#d25611; --ok:#7bd88f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1920px;height:1080px;overflow:hidden;background:#0a0f14;color:var(--ink);
+    font-family:Inter,system-ui,sans-serif;
+    background-image:radial-gradient(1400px 800px at 70% 110%, rgba(210,86,17,.14), transparent 60%),
+                     linear-gradient(180deg,#0b1016,#070a0e);}
+  .mono{font-family:"JetBrains Mono","IBM Plex Mono",monospace}
+  .desktop-note{position:absolute;top:56px;left:72px;font-size:13px;letter-spacing:.2em;color:#3d4b57;text-transform:uppercase}
+  .term{position:absolute;top:120px;left:220px;width:860px;height:520px;background:rgba(13,13,16,.92);border:1px solid var(--stroke);border-radius:8px;padding:22px 26px;font-size:14.5px;line-height:1.85}
+  .term .p{color:var(--acc)} .term .c{color:#5f6b76}
+  /* scanline texture */
+  .term::after{content:"";position:absolute;inset:0;border-radius:8px;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 1px,transparent 1px 3px)}
+
+  /* ---- taskbar: full-width solid slab, classic left-aligned ---- */
+  .bar{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:4px;padding:0 16px;
+    background:var(--bg);border-top:1px solid var(--stroke)}
+  .chip{height:36px;display:flex;align-items:center;gap:9px;padding:0 13px;border-radius:5px;font-size:13.5px;color:var(--dim);cursor:default}
+  .chip:hover{background:var(--surface2);color:var(--ink)}
+  .chip .sq{width:8px;height:8px;border-radius:2px;background:#3a3a44}
+  .chip.active{color:var(--ink);background:var(--surface)}
+  .chip.active .sq{background:var(--acc);box-shadow:0 0 8px var(--acc-deep)}
+  .prompt{display:flex;align-items:center;gap:10px;height:36px;padding:0 14px;border-radius:5px;background:var(--surface);border:1px solid var(--stroke);min-width:340px;margin-left:10px}
+  .prompt .gt{color:var(--acc);font-weight:700}
+  .prompt span{color:var(--dim);font-size:13.5px}
+  .prompt .caret{width:8px;height:16px;background:var(--acc);animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .right{margin-left:auto;display:flex;align-items:center;gap:14px;color:var(--dim);font-size:13px}
+  .right .stat{padding:3px 9px;border:1px solid var(--stroke);border-radius:4px;font-size:11px;letter-spacing:.06em}
+  .right .stat b{color:var(--ok)}
+
+  /* ---- palette ---- */
+  .pal{position:absolute;left:50%;top:190px;translate:-50% 0;width:780px;background:rgba(17,17,21,.98);
+    border:1px solid #30303a;border-radius:10px;box-shadow:0 40px 100px rgba(0,0,0,.7),0 0 0 1px rgba(232,128,74,.12),0 0 60px rgba(210,86,17,.10);display:none;overflow:hidden}
+  body[data-state=search] .pal{display:block}
+  .pal .input{display:flex;align-items:center;gap:14px;padding:20px 24px;border-bottom:1px solid var(--stroke);font-size:19px}
+  .pal .input .gt{color:var(--acc);font-weight:700}
+  .pal .input .caret{width:9px;height:22px;background:var(--acc);animation:blink 1s steps(1) infinite}
+  .pal .tag{margin-left:auto;font-size:11px;color:var(--acc);border:1px solid rgba(232,128,74,.4);padding:4px 10px;border-radius:4px;letter-spacing:.08em}
+  .sec{padding:14px 24px 4px;font-size:11px;letter-spacing:.2em;color:#5f6b76;text-transform:uppercase}
+  .item{display:flex;align-items:center;gap:14px;margin:2px 12px;padding:10px 12px;border-radius:6px;font-size:14.5px}
+  .item.sel{background:var(--surface2);outline:1px solid rgba(232,128,74,.45)}
+  .item .ic{width:26px;text-align:center;color:var(--dim)}
+  .item .hint{margin-left:auto;font-size:11.5px;color:#5f6b76}
+  .item .hint b{color:var(--acc);font-weight:600}
+  .item .fz{color:var(--acc);font-weight:700}
+  .ai{margin:10px 12px 14px;padding:14px 16px;border:1px dashed rgba(232,128,74,.5);border-radius:8px;font-size:13.5px;color:#b9c2c9;line-height:1.6}
+  .ai b{color:var(--acc);font-weight:600}
+  .keys{display:flex;gap:20px;padding:12px 24px;border-top:1px solid var(--stroke);font-size:11.5px;color:#5f6b76}
+  .keys kbd{font-family:inherit;border:1px solid var(--stroke);border-radius:4px;padding:2px 7px;margin-right:6px;color:var(--dim)}
+</style></head>
+<body>
+  <div class="desktop-note mono">Windows 11 · Terminal Noir · 1920×1080</div>
+  <div class="term mono">
+    <div><span class="p">❯</span> taskbar --build <span class="c"># overlay: on</span></div>
+    <div>⚡ search index <span class="c">apps</span> 412 <span class="c">files(os-index)</span> 1.2M <span style="color:#7bd88f">ready</span></div>
+    <div><span class="p">❯</span> <span class="c">Ctrl+Shift+Space — palette ready</span></div>
+  </div>
+
+  <div class="pal mono">
+    <div class="input"><span class="gt">&gt;</span> report<span class="caret"></span><span class="tag">FUZZY</span></div>
+    <div class="sec">Launch</div>
+    <div class="item sel"><span class="ic">▸</span> Report — Q4.pdf <span class="hint"><b>↵</b> open</span></div>
+    <div class="item"><span class="ic">▸</span> <span class="fz">Report</span>s.docx <span class="hint">Word · recent</span></div>
+    <div class="sec">Files · os-index</div>
+    <div class="item"><span class="ic">▸</span> quarterly-<span class="fz">report</span>-final.xlsx <span class="hint">Documents · 2h ago</span></div>
+    <div class="item"><span class="ic">▸</span> <span class="fz">report</span>_ingest.rs <span class="hint">src\search · 1d ago</span></div>
+    <div class="ai"><b>✦ ask:ollama/llama3.1</b> — type <b>?</b> first to route the query to the assistant; it can run this same search as a tool and cite files.</div>
+    <div class="keys"><span><kbd>↑↓</kbd>navigate</span><span><kbd>↵</kbd>open</span><span><kbd>⌥↵</kbd>admin</span><span><kbd>esc</kbd>close</span><span style="margin-left:auto">⏎ no mouse required</span></div>
+  </div>
+
+  <div class="bar mono">
+    <div class="chip"><span class="sq"></span>start</div>
+    <div class="prompt"><span class="gt">&gt;</span><span>search apps · files · ai</span><span class="caret"></span></div>
+    <div class="chip active"><span class="sq"></span>term.exe</div>
+    <div class="chip"><span class="sq"></span>edge</div>
+    <div class="chip"><span class="sq"></span>slack</div>
+    <div class="chip"><span class="sq"></span>files</div>
+    <div class="right">
+      <span class="stat">⌥S palette</span><span class="stat">CPU <b>4%</b></span><span>📶 🔊 🔋</span>
+      <span>10:24 · 12/05/26</span>
+    </div>
+  </div>
+<script>document.body.dataset.state = new URLSearchParams(location.search).get("state") || "taskbar";</script>
+</body></html>
