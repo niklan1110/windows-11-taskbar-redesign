@@ -47,8 +47,10 @@ mod platform {
         // ISearchQueryHelper { SetQuery, SetQueryProperties, SetTopHits,
         // SetLimits, GetResults } with timeout degradation. Returns empty in
         // the scaffold so the pipeline shape is exercised on Windows too.
-        debug_assert!(!CLSID_CSEARCHQUERYHELPER.is_zero());
-        debug_assert!(!IID_I_SEARCH_QUERY_HELPER.is_zero());
+        // (windows 0.58's GUID has no is_zero(); compare against the default
+        // all-zero GUID instead.)
+        debug_assert_ne!(CLSID_CSEARCHQUERYHELPER, GUID::default());
+        debug_assert_ne!(IID_I_SEARCH_QUERY_HELPER, GUID::default());
         Vec::new()
     }
 }
