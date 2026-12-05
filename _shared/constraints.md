@@ -24,9 +24,11 @@ Hard constraints the owner has stated. Every stage must honor these; changing on
 Before finalizing the spec, gather what users commonly find **missing or annoying in the default Windows taskbar** (Reddit, forums, reviews) and fold supported findings into the spec with sources.
 
 ## Open decisions (not yet locked — answers land here)
-- Rust UI framework (candidates to weigh in 03: Tauri, Slint, iced, egui, native WinUI interop).
-- Taskbar integration model: full Explorer replacement vs. always-on-top overlay bar.
-- AI assistant backends to support first (OpenAI / Anthropic / local Ollama / custom endpoint).
-- Voice input engine (local Whisper vs. cloud STT).
-- File search engine: own index vs. OS Windows Search API.
 - Packaging/signing for releases.
+
+## Resolved 2026-12-05 (owner answers to setup/questionnaire.md)
+- Integration model: **overlay first, replacement later** — v1 is an always-on-top bar; tray/integration code behind a seam so a full Explorer-replacement mode is a v2 epic, not a rewrite.
+- UI framework: **Tauri** (web UI + Rust core; WebView2 on Windows). Reason: 21st/Refero design fidelity 1:1, native Rust for search/AI/updates.
+- AI backends v1: **OpenAI-compatible endpoints + local Ollama**; keys entered in settings.
+- Voice: **out of v1** — mic button + trait seam only, no STT implementation.
+- File search: **Windows Search API** (OS index), same behavior as stock Windows search.
