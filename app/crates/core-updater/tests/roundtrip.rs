@@ -19,15 +19,17 @@ fn dir_for(tag: &str) -> PathBuf {
 #[tokio::test]
 #[ignore = "network: hits api.github.com"]
 async fn round_trip_downloads_and_verifies_real_release() {
+    let client = reqwest::Client::new();
+    let expected_tag = fetch_latest(&client, OWNER_REPO).await.unwrap().tag_name;
     let sink = core_updater::RecordingSink::default();
     let report = run_update(OWNER_REPO, "0.0.8", &dir_for("ok"), &sink)
         .await
-        .expect("round trip against v0.0.9 must succeed");
+        .expect("round trip against the latest release must succeed");
     match report {
         UpdateReport::Ready {
             to, file, outcome, ..
         } => {
-            assert_eq!(to, "v0.0.9");
+            assert_eq!(to, expected_tag);
             assert!(file.exists(), "verified asset must remain on disk");
             assert!(
                 matches!(
@@ -38,7 +40,6 @@ async fn round_trip_downloads_and_verifies_real_release() {
                 "install stub must report swapped/would_install on linux"
             );
             // The file on disk matches the release's CHECKSUMS.txt.
-            let client = reqwest::Client::new();
             let release = fetch_latest(&client, OWNER_REPO).await.unwrap();
             let cs = client
                 .get(&release.checksums_asset().unwrap().browser_download_url)
@@ -62,8 +63,11 @@ async fn round_trip_downloads_and_verifies_real_release() {
 #[tokio::test]
 #[ignore = "network: hits api.github.com"]
 async fn uptodate_for_current_version() {
+    let client = reqwest::Client::new();
+    let latest = fetch_latest(&client, OWNER_REPO).await.unwrap().tag_name;
+    let current = latest.trim_start_matches('v').to_string();
     let sink = core_updater::RecordingSink::default();
-    let report = run_update(OWNER_REPO, "0.0.9", &dir_for("uptodate"), &sink)
+    let report = run_update(OWNER_REPO, &current, &dir_for("uptodate"), &sink)
         .await
         .unwrap();
     assert!(

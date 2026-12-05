@@ -40,11 +40,18 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           # src-tauri is a workspace member: outputs land in app/target, not app/src-tauri/target.
-          cp app/target/release/bundle/nsis/*.exe dist/
+          # GitHub rewrites spaces to dots in asset names — do it ourselves FIRST so
+          # CHECKSUMS.txt lines match the published asset names exactly.
+          for f in app/target/release/bundle/nsis/*.exe; do
+            base=$(basename "$f")
+            cp "$f" "dist/${base// /-}"
+          done
           # Updater prefers the asset named *portable* (core-updater::binary_asset).
           cp app/target/release/win11-tauri.exe dist/win11-taskbar-redesign-portable.exe
-          (cd dist && sha256sum ./*.exe > CHECKSUMS.txt)
+          (cd dist && sha256sum -b ./*.exe > CHECKSUMS.txt)
           cat dist/CHECKSUMS.txt
+          # Gate: every checksum line must resolve against a file in dist/.
+          (cd dist && sha256sum -c CHECKSUMS.txt)
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
