@@ -18,7 +18,10 @@ serde_json.workspace = true
 # from the Windows icon path, so target-gated (a plain dep trips clippy's
 # unused-dependency lint on Linux).
 png = "0.17"
-# Win32_UI_Input_KeyboardAndMouse: SetActiveWindow lives there in windows 0.58.
+# Win32_UI_Input_KeyboardAndMouse: SetActiveWindow + SendInput (flyout chords).
+# Win32_System_Power: GetSystemPowerStatus (battery). Win32_Networking_WinInet:
+# InternetGetConnectedState. Win32_System_Com + Win32_Media_Audio(_Endpoints):
+# MMDeviceEnumerator → IAudioEndpointVolume (volume).
 windows = { workspace = true, features = [
   "Win32_Foundation",
   "Win32_UI_WindowsAndMessaging",
@@ -27,6 +30,11 @@ windows = { workspace = true, features = [
   "Win32_Storage_FileSystem",
   "Win32_System_Threading",
   "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_System_Power",
+  "Win32_Networking_WinInet",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_System_Com",
 ] }
 
 [features]

@@ -4,7 +4,7 @@
 
 use std::process::Command;
 
-use super::{ShellError, WindowInfo};
+use super::{is_known_flyout, unknown_flyout, ShellError, SystemStatus, WindowInfo};
 
 pub fn list_windows() -> Vec<WindowInfo> {
     Vec::new()
@@ -58,6 +58,26 @@ pub fn icon_png(_exe_or_lnk: &str, _size: u32) -> Option<Vec<u8>> {
     None
 }
 
+/// Dev-loop parity: a desktop-PC-shaped status — no battery, no volume
+/// probe, network up — so the tray cluster renders without Windows.
+pub fn system_status() -> SystemStatus {
+    SystemStatus {
+        battery: None,
+        network_connected: true,
+        volume: None,
+    }
+}
+
+/// Flyouts cannot be opened off-Windows, but the accept/reject contract
+/// matches the Windows implementation's `open_flyout` exactly.
+pub fn open_flyout(kind: &str) -> Result<(), ShellError> {
+    if is_known_flyout(kind) {
+        Ok(())
+    } else {
+        Err(unknown_flyout(kind))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,5 +117,31 @@ mod tests {
         // missing the spawn error surfaces as ShellError, never a panic.
         let r = launch_app("definitely-not-a-path-9f3a", &[], false);
         assert!(r.is_ok() || r.unwrap_err().0.contains("launch"));
+    }
+
+    #[test]
+    fn system_status_is_desktop_shaped_off_windows() {
+        let s = system_status();
+        assert!(s.battery.is_none());
+        assert!(s.volume.is_none());
+        assert!(s.network_connected);
+    }
+
+    #[test]
+    fn known_flyouts_succeed_and_unknown_ones_fail_off_windows() {
+        for kind in [
+            "start",
+            "search",
+            "quick_settings",
+            "task_view",
+            "volume_mixer",
+            "taskbar_settings",
+            "task_manager",
+            "power",
+        ] {
+            assert!(open_flyout(kind).is_ok(), "{kind} must be accepted");
+        }
+        let e = open_flyout("quick-settings").unwrap_err(); // exact-match kinds
+        assert!(e.0.contains("unknown flyout kind"), "got: {e}");
     }
 }

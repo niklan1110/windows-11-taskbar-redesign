@@ -17,7 +17,8 @@ pub mod tray;
 pub use autohide::{AutoHide, AutoHideEvent, AutoHideState};
 pub use geometry::{BarGeometry, BarRect, MonitorSize};
 pub use platform::{
-    close_window, focus_window, icon_png, launch_app, list_windows, minimize_window,
-    should_show_in_bar, window_sort_key, ShellError, WindowInfo,
+    battery_from_flags, close_window, focus_window, icon_png, launch_app, list_windows,
+    minimize_window, open_flyout, percent_from_scalar, should_show_in_bar, system_status,
+    window_sort_key, BatteryInfo, ShellError, SystemStatus, VolumeInfo, WindowInfo,
 };
 pub use windows_model::{ClickOutcome, RunningWindow, TaskbarModel, WindowState};

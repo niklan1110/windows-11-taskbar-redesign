@@ -427,6 +427,20 @@ fn voice_start() -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Live tray state (battery / network / volume) — ExplorerPatcher-style
+/// system mirroring; every probe degrades to None/false, never errors.
+#[tauri::command]
+fn system_status() -> core_shell::SystemStatus {
+    core_shell::system_status()
+}
+
+/// Real system actions (SendInput Win-key chords + shell launches), modeled
+/// on ExplorerPatcher's flyout restoration and Open-Shell's Start behavior.
+#[tauri::command]
+fn open_flyout(kind: String) -> Result<(), String> {
+    core_shell::open_flyout(&kind).map_err(|e| e.to_string())
+}
+
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -606,6 +620,8 @@ fn main() {
             updater_check,
             updater_download,
             updater_install,
+            system_status,
+            open_flyout,
             voice_start
         ])
         .run(tauri::generate_context!())

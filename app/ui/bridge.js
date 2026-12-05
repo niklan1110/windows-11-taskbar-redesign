@@ -197,6 +197,12 @@ function w11MockInvoke(cmd, a) {
     case "updater_download": return w11MockDownload();
     case "updater_install": return { status: "would_install", note: "verified file staged (dev box)" };
     case "set_provider_key": return null;
+    case "system_status": return {
+      battery: { has_battery: true, percent: 68, charging: false },
+      network_connected: true,
+      volume: { percent: 42, muted: false }
+    };
+    case "open_flyout": return null; // host would open the real system flyout
     case "voice_start": throw new Error("voice is out of v1 scope");
     case "open_search": window.location.href = "search.html"; return null;
     case "open_settings": window.location.href = "settings.html"; return null;

@@ -6,16 +6,28 @@
 //! bar can show something honest.
 
 use windows::core::{w, PCWSTR, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, BOOL, HANDLE, HWND, LPARAM, WPARAM};
+use windows::Win32::Foundation::{
+    CloseHandle, BOOL, HANDLE, HWND, LPARAM, RPC_E_CHANGED_MODE, WPARAM,
+};
 use windows::Win32::Graphics::Gdi::{
     DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER,
     BI_RGB, DIB_RGB_COLORS, HBITMAP, HDC, HGDIOBJ,
 };
+use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+use windows::Win32::Media::Audio::{eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
+use windows::Win32::Networking::WinInet::{InternetGetConnectedState, INTERNET_CONNECTION};
 use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_APARTMENTTHREADED,
+};
+use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
-use windows::Win32::UI::Input::KeyboardAndMouse::SetActiveWindow;
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, SetActiveWindow, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
+    VIRTUAL_KEY, VK_A, VK_LWIN, VK_S, VK_TAB,
+};
 use windows::Win32::UI::Shell::{
     SHGetFileInfoW, ShellExecuteW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON,
 };
@@ -26,7 +38,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SW_RESTORE, SW_SHOWNORMAL, WM_CLOSE, WS_EX_TOOLWINDOW,
 };
 
-use super::{ShellError, WindowInfo, OWN_WINDOW_TITLE};
+use super::{
+    battery_from_flags, percent_from_scalar, unknown_flyout, BatteryInfo, ShellError, SystemStatus,
+    VolumeInfo, WindowInfo, OWN_WINDOW_TITLE,
+};
 
 /// Widens the snapshot id back to a native handle.
 fn hwnd_of(id: u64) -> Result<HWND, ShellError> {
@@ -419,6 +434,136 @@ fn encode_png(w: u32, h: u32, rgba: &[u8]) -> Option<Vec<u8>> {
     Some(out.into_inner())
 }
 
+// ---------------------------------------------------------------------------
+// Live system state (battery / network / volume) + system flyout actions.
+// Mirrors what ExplorerPatcher / TranslucentTB / TaskbarX read from the OS;
+// every probe is best-effort and `system_status` never panics.
+// ---------------------------------------------------------------------------
+
+/// `GetSystemPowerStatus` → [`BatteryInfo`]; `None` when the call fails, no
+/// battery is installed, or the OS reports unknown life (255).
+fn probe_battery() -> Option<BatteryInfo> {
+    let mut status = SYSTEM_POWER_STATUS::default();
+    unsafe { GetSystemPowerStatus(&mut status) }.ok()?;
+    battery_from_flags(status.BatteryLifePercent, status.BatteryFlag)
+}
+
+/// `InternetGetConnectedState` — any non-zero connection flag means the
+/// machine believes it is online.
+fn probe_network() -> bool {
+    let mut flags = INTERNET_CONNECTION(0);
+    unsafe { InternetGetConnectedState(&mut flags, 0) }.is_ok() && flags.0 != 0
+}
+
+/// Master volume of the default render endpoint via
+/// `MMDeviceEnumerator → IMMDevice → IAudioEndpointVolume`.
+///
+/// COM threading: `CoInitializeEx` is refcounted per thread. S_OK/S_FALSE
+/// means our call added a reference (so we uninitialize); `RPC_E_CHANGED_MODE`
+/// means the thread already lives in another apartment (e.g. the tauri
+/// runtime owns it) — we use it as-is and must not uninitialize.
+fn probe_volume() -> Option<VolumeInfo> {
+    let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    let we_initialized = hr.is_ok();
+    if !we_initialized && hr != RPC_E_CHANGED_MODE {
+        return None;
+    }
+    let info = probe_volume_inner();
+    if we_initialized {
+        unsafe { CoUninitialize() };
+    }
+    info
+}
+
+fn probe_volume_inner() -> Option<VolumeInfo> {
+    unsafe {
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
+        let endpoint_volume = device
+            .Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
+            .ok()?;
+        let scalar = endpoint_volume.GetMasterVolumeLevelScalar().ok()?;
+        let muted = endpoint_volume.GetMute().ok()?.as_bool();
+        Some(VolumeInfo {
+            percent: percent_from_scalar(scalar),
+            muted,
+        })
+    }
+}
+
+/// Live tray-cluster snapshot. Each probe degrades to its neutral value on
+/// any Win32/COM failure, and `catch_unwind` backstops the never-panic
+/// promise against unexpected internal panics.
+pub fn system_status() -> SystemStatus {
+    SystemStatus {
+        battery: std::panic::catch_unwind(probe_battery).unwrap_or_default(),
+        network_connected: std::panic::catch_unwind(probe_network).unwrap_or_default(),
+        volume: std::panic::catch_unwind(probe_volume).unwrap_or_default(),
+    }
+}
+
+/// One keyboard event as `SendInput` expects it.
+fn key(vk: VIRTUAL_KEY, up: bool) -> INPUT {
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: vk,
+                dwFlags: if up {
+                    KEYEVENTF_KEYUP
+                } else {
+                    Default::default()
+                },
+                ..Default::default()
+            },
+        },
+    }
+}
+
+fn send_inputs(inputs: &[INPUT]) -> Result<(), ShellError> {
+    let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize == inputs.len() {
+        Ok(())
+    } else {
+        Err(ShellError(format!(
+            "SendInput inserted {sent} of {} inputs",
+            inputs.len()
+        )))
+    }
+}
+
+/// Win-down, key-down, key-up, Win-up — the standard Win+<key> chord.
+fn send_win_chord(vk: VIRTUAL_KEY) -> Result<(), ShellError> {
+    send_inputs(&[
+        key(VK_LWIN, false),
+        key(vk, false),
+        key(vk, true),
+        key(VK_LWIN, true),
+    ])
+}
+
+/// Open the real system flyout/menu (ExplorerPatcher-style restoration).
+/// Known kinds are exactly [`super::FLYOUT_KINDS`]; anything else is a
+/// [`ShellError`].
+pub fn open_flyout(kind: &str) -> Result<(), ShellError> {
+    match kind {
+        // Start menu: a bare Win tap (down + up), no chord.
+        "start" => send_inputs(&[key(VK_LWIN, false), key(VK_LWIN, true)]),
+        "search" => send_win_chord(VK_S),
+        "quick_settings" => send_win_chord(VK_A),
+        "task_view" => send_win_chord(VK_TAB),
+        "volume_mixer" => {
+            let windir = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".to_string());
+            launch_app(&format!("{windir}\\System32\\SndVol.exe"), &[], false)
+        }
+        "taskbar_settings" => launch_app("ms-settings:personalization-taskbar", &[], false),
+        "task_manager" => launch_app("taskmgr", &[], false),
+        "power" => launch_app("ms-settings:batterystatus", &[], false),
+        _ => Err(unknown_flyout(kind)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -473,5 +618,27 @@ mod tests {
             e.0.contains("ShellExecuteW") && e.0.contains("failed"),
             "got: {e}"
         );
+    }
+
+    #[test]
+    fn system_status_never_panics_and_is_plausible() {
+        // Headless CI may report all-neutral values; the promise is no
+        // panic and only in-range numbers where probes succeeded.
+        let s = system_status();
+        if let Some(b) = &s.battery {
+            assert!(b.has_battery);
+            assert!(b.percent <= 100);
+        }
+        if let Some(v) = &s.volume {
+            assert!(v.percent <= 100);
+        }
+    }
+
+    #[test]
+    fn open_flyout_rejects_unknown_kind() {
+        // Only the unknown path is exercised: known kinds synthesize real
+        // input or launch real processes, which a CI test must not do.
+        let e = open_flyout("not-a-flyout").unwrap_err();
+        assert!(e.0.contains("unknown flyout kind"), "got: {e}");
     }
 }
