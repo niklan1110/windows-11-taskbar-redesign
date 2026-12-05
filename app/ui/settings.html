@@ -1,8 +1,7 @@
 <!doctype html>
-<!-- Chrome Bloom settings: theme/bar/tray/search/AI/updates/hotkeys sections
-     (architecture.md §3.6). The Updates section drives updater_check /
-     updater_download / updater_install and degrades gracefully in a plain
-     browser. -->
+<!-- Chrome Bloom settings: left nav (Appearance / Bar / Search sources / AI
+     providers / Updates / Hotkeys), per-section Apply -> settings_set with the
+     merged object (architecture.md §3.6). Logic lives in settings.js. -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -11,141 +10,95 @@
   <link rel="stylesheet" href="chrome-bloom.css" />
   <style>
     body { padding: 34px 0 60px; }
-    main { width: 790px; margin: 0 auto; display: grid; gap: 22px; }
+    main { width: 860px; margin: 0 auto; display: grid; gap: 22px; }
     h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
-    .panel section { padding-bottom: 18px; }
-    .panel section + section { padding-top: 6px; }
-    .status { font-size: 13px; color: var(--text-3); margin-top: 10px; min-height: 18px; }
-    .changelog { font-size: 13px; color: var(--text-3); line-height: 1.55; white-space: pre-wrap; margin-top: 10px; }
+    .sections section { padding-bottom: 8px; }
+    .sections section + section { border-top: 1px solid rgba(232, 237, 242, 0.1); padding-top: 16px; }
+    .status { font-size: 13px; color: var(--text-3); margin-top: 10px; min-height: 18px; line-height: 1.5; }
     .actions { display: flex; gap: 10px; margin-top: 14px; }
   </style>
 </head>
 <body>
   <main>
     <h1>Win11 Taskbar Redesign — Settings</h1>
-    <div class="panel">
-      <section>
-        <div class="group"><h4>Theme</h4>
-          <div class="field">Variant <select id="themeVariant"><option>chrome-bloom</option></select></div>
-        </div>
-      </section>
-      <section>
-        <div class="group"><h4>Bar</h4>
-          <div class="field">Position <select id="barPosition"><option>bottom</option><option>top</option><option>left</option><option>right</option></select></div>
-          <div class="field">Alignment <select id="barAlignment"><option>center</option><option>left</option><option>right</option></select></div>
-          <div class="field">Scale <input id="barScale" type="number" min="0.5" max="2" step="0.05" value="1" /></div>
-          <div class="field">Auto-hide <input id="barAutoHide" type="checkbox" /></div>
-        </div>
-      </section>
-      <section>
-        <div class="group"><h4>Search</h4>
-          <div class="field">Web suggestions <input id="webOptIn" type="checkbox" /> <span class="hint">off by default (F3)</span></div>
-          <div class="field">Search hotkey <input id="hotkeySearch" type="text" value="Alt+S" /></div>
-        </div>
-      </section>
-      <section>
-        <div class="group"><h4>Updates</h4>
-          <div class="field">Current version <span id="currentVersion" class="hint">—</span></div>
-          <div class="field">Automatic background check <input id="autoCheck" type="checkbox" /> <span class="hint">daily, tray badge only</span></div>
-          <div class="actions">
-            <button class="btn primary" id="checkBtn">Check for updates</button>
-            <button class="btn" id="downloadBtn" disabled>Download</button>
-            <button class="btn" id="installBtn" disabled>Install &amp; Restart</button>
+    <div class="panel settings">
+      <nav class="nav" id="nav">
+        <button data-sec="appearance" class="on">Appearance</button>
+        <button data-sec="bar">Bar</button>
+        <button data-sec="search">Search sources</button>
+        <button data-sec="ai">AI providers</button>
+        <button data-sec="updates">Updates</button>
+        <button data-sec="hotkeys">Hotkeys</button>
+      </nav>
+      <div class="sections">
+        <section data-sec="appearance">
+          <div class="group"><h4>Appearance</h4>
+            <div class="field">Variant
+              <select id="themeVariant">
+                <option value="chrome-bloom">chrome-bloom</option>
+                <option value="chrome-bloom-light">chrome-bloom-light (planned)</option>
+              </select>
+            </div>
+            <div class="field">Transparency <input id="themeTransparency" type="range" min="0.6" max="1" step="0.05" value="0.92" /> <output id="themeTransparencyOut">92%</output></div>
+            <div class="actions"><button class="btn primary" data-apply="appearance">Apply</button></div>
           </div>
-          <div class="progress" style="margin-top:14px"><i id="progressBar"></i></div>
-          <div class="status" id="updateStatus">Update checks run against this repo's GitHub Releases; every download is SHA-256-verified before it can be installed.</div>
-          <pre class="changelog" id="changelog" hidden></pre>
-        </div>
-      </section>
+        </section>
+        <section data-sec="bar" hidden>
+          <div class="group"><h4>Bar</h4>
+            <div class="field">Position <select id="barPosition"><option>bottom</option><option>top</option><option>left</option><option>right</option></select></div>
+            <div class="field">Alignment <select id="barAlignment"><option>center</option><option>left</option><option>right</option></select></div>
+            <div class="field">Scale <input id="barScale" type="range" min="0.75" max="1.5" step="0.25" value="1" /> <output id="barScaleOut">1.00×</output></div>
+            <div class="field">Auto-hide <input id="barAutoHide" type="checkbox" /> <span class="hint">slides off-edge, reveal zone on hover</span></div>
+            <div class="actions"><button class="btn primary" data-apply="bar">Apply</button></div>
+          </div>
+        </section>
+        <section data-sec="search" hidden>
+          <div class="group"><h4>Search sources</h4>
+            <div class="field">Apps <input id="srcApps" type="checkbox" checked /> <span class="hint">Start Menu + UWP index</span></div>
+            <div class="field">Files <input id="srcFiles" type="checkbox" checked /> <span class="hint">Windows Search index</span></div>
+            <div class="field">Web results <input id="webOptIn" type="checkbox" /> <span class="hint">off by default (F3)</span></div>
+            <div class="warn">No silent Bing: web results never appear until you turn them on here.</div>
+            <div class="actions"><button class="btn primary" data-apply="search">Apply</button></div>
+          </div>
+        </section>
+        <section data-sec="ai" hidden>
+          <div class="group"><h4>AI providers</h4>
+            <table class="tbl">
+              <thead><tr><th>Name</th><th>Kind</th><th>Base URL</th><th>Model</th><th>API key</th><th>Active</th><th></th></tr></thead>
+              <tbody id="provBody"></tbody>
+            </table>
+            <div class="actions">
+              <button class="btn" id="addProv">Add provider</button>
+              <button class="btn primary" data-apply="ai">Apply</button>
+            </div>
+            <div class="status">Keys are write-only: stored in Windows Credential Manager, never in settings or logs (F4).</div>
+          </div>
+        </section>
+        <section data-sec="updates" hidden>
+          <div class="group"><h4>Updates</h4>
+            <div class="field">Current version <span id="currentVersion" class="hint">—</span></div>
+            <div class="field">Automatic background check <input id="autoCheck" type="checkbox" /> <span class="hint">daily, tray badge only</span></div>
+            <div class="actions">
+              <button class="btn primary" id="checkBtn">Check for updates</button>
+              <button class="btn" id="downloadBtn" disabled>Download</button>
+              <button class="btn" id="installBtn" disabled>Install &amp; Restart</button>
+            </div>
+            <div class="progress" style="margin-top:14px"><i id="progressBar"></i></div>
+            <div class="status" id="updateStatus">Update checks run against this repo's GitHub Releases; every download is SHA-256-verified before it can be installed.</div>
+            <div class="md" id="changelog" hidden></div>
+            <div class="actions"><button class="btn" data-apply="updates">Apply</button></div>
+          </div>
+        </section>
+        <section data-sec="hotkeys" hidden>
+          <div class="group"><h4>Hotkeys</h4>
+            <div class="field">Open search <input id="hotkeySearch" type="text" value="Alt+S" /> <span class="hint">global, captured at startup</span></div>
+            <div class="actions"><button class="btn primary" data-apply="hotkeys">Apply</button></div>
+          </div>
+        </section>
+      </div>
     </div>
   </main>
   <script src="bridge.js"></script>
-  <script>
-    "use strict";
-    const $ = (id) => document.getElementById(id);
-    const status = (msg) => { $("updateStatus").textContent = msg; };
-
-    w11listen("updater://progress", (p) => {
-      if (p.total > 0) $("progressBar").style.width = ((p.done / p.total) * 100).toFixed(1) + "%";
-    });
-
-    async function loadSettings() {
-      try {
-        const s = await w11invoke("settings_get", {});
-        $("themeVariant").value = s.theme.variant;
-        $("barPosition").value = s.bar.position;
-        $("barAlignment").value = s.bar.alignment;
-        $("barScale").value = s.bar.scale;
-        $("barAutoHide").checked = s.bar.auto_hide;
-        $("webOptIn").checked = s.search.web_opt_in;
-        $("hotkeySearch").value = s.hotkeys.search;
-        $("autoCheck").checked = s.updates.auto_check;
-      } catch (_) { /* plain browser: keep defaults shown */ }
-    }
-
-    async function saveSettings() {
-      try {
-        const s = await w11invoke("settings_get", {});
-        s.theme.variant = $("themeVariant").value;
-        s.bar.position = $("barPosition").value;
-        s.bar.alignment = $("barAlignment").value;
-        s.bar.scale = parseFloat($("barScale").value) || 1;
-        s.bar.auto_hide = $("barAutoHide").checked;
-        s.search.web_opt_in = $("webOptIn").checked;
-        s.hotkeys.search = $("hotkeySearch").value;
-        s.updates.auto_check = $("autoCheck").checked;
-        await w11invoke("settings_set", { settings: s });
-        status("Settings saved.");
-      } catch (_) { status("Settings preview (open inside the app to persist)."); }
-    }
-
-    let updateInfo = null;
-
-    $("checkBtn").addEventListener("click", async () => {
-      status("Checking GitHub Releases…");
-      try {
-        const info = await w11invoke("updater_check", {});
-        if (!info) { $("currentVersion").textContent = "v0.1.0"; status("No releases published yet — you are on the latest build."); return; }
-        updateInfo = info;
-        $("currentVersion").textContent = "v" + info.current;
-        $("changelog").hidden = false;
-        $("changelog").textContent = info.changelog || "(no changelog)";
-        if (info.update_available) {
-          status(`Update available: ${info.latest} (${info.asset || "no asset"})`);
-          $("downloadBtn").disabled = false;
-        } else {
-          status(`Up to date (${info.latest}).`);
-        }
-      } catch (e) {
-        status("Check failed: " + e);
-      }
-    });
-
-    $("downloadBtn").addEventListener("click", async () => {
-      status("Downloading…");
-      $("progressBar").style.width = "0%";
-      try {
-        const file = await w11invoke("updater_download", {});
-        $("progressBar").style.width = "100%";
-        status("Downloaded and SHA-256 verified: " + file);
-        $("installBtn").disabled = false;
-      } catch (e) {
-        status("Refused: " + e + " — nothing was installed.");
-        $("installBtn").disabled = true;
-      }
-    });
-
-    $("installBtn").addEventListener("click", async () => {
-      try {
-        const out = await w11invoke("updater_install", {});
-        status(out && out.kind === "would_install"
-          ? "Verified file staged (dev box): " + out.note
-          : "Installed — restarting…");
-      } catch (e) { status("Install failed: " + e); }
-    });
-
-    document.querySelectorAll("select, input").forEach((el) => el.addEventListener("change", saveSettings));
-    loadSettings();
-  </script>
+  <script src="settings.js"></script>
 </body>
 </html>

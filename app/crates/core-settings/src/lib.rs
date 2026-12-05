@@ -8,7 +8,7 @@ pub mod store;
 
 pub use bus::{ChangeBus, Section, SettingsChanged};
 pub use model::{
-    AiSettings, BarAlignment, BarPosition, BarSettings, HotkeySettings, SearchSettings, Settings,
-    SourceKind, ThemeSettings, TraySettings, UpdatesSettings,
+    AiSettings, BarAlignment, BarPosition, BarSettings, HotkeySettings, Pin, SearchSettings,
+    Settings, SourceKind, ThemeSettings, TraySettings, UpdatesSettings,
 };
 pub use store::{SettingsError, SettingsStore};

@@ -2,22 +2,30 @@
 //!
 //! Thin IPC surface over the core crates; all logic lives in `core-*`.
 //! Windows defined in `tauri.conf.json`: `bar` (Chrome Bloom, transparent,
-//! always-on-top), `search`, `settings`. The tray mirror is feature-flagged
-//! off (architecture.md §3.7). Compile gate: the `app-windows` CI job
-//! (`cargo build --workspace` on `windows-latest`).
+//! always-on-top), `search`, `settings`. The bar is positioned at the screen
+//! edge from `Settings.bar` (stage 05). The tray mirror is feature-flagged
+//! off (architecture.md §3.7). Compile gate: the mingw cross-check locally,
+//! `Build Windows image` workflow on `windows-latest`.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
-use tauri::{AppHandle, Emitter, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl,
+    WebviewWindowBuilder,
+};
 
-use core_ai::{build_provider, ChatRequest, InMemoryKeyStore, KeyStore, Registry};
-use core_search::{calc_eval as core_calc_eval, SearchItem, SearchService};
-use core_settings::{ChangeBus, Settings, SettingsStore};
+use core_ai::{build_provider, ChatRequest, KeyStore, Registry};
+use core_search::{calc_eval as core_calc_eval, FrequencyDb, SearchItem, SearchService};
+use core_settings::{BarAlignment, BarPosition, ChangeBus, Settings, SettingsStore};
+use core_shell::{
+    close_window, focus_window, icon_png, launch_app as shell_launch_app, list_windows,
+    minimize_window, WindowInfo,
+};
 use core_updater::{
     download_asset, fetch_latest, install, is_newer, parse_checksums, verify_file, Checksums,
     InstallOutcome, InstallStrategy, ReleaseInfo, UpdateError, OWNER_REPO,
@@ -50,17 +58,32 @@ struct UpdateInfo {
     asset: Option<String>,
 }
 
+/// A search result as handed back from the UI for opening.
+#[derive(Debug, Deserialize)]
+struct ResultRef {
+    kind: String,
+    #[allow(dead_code)]
+    title: String,
+    path: Option<String>,
+}
+
 #[tauri::command]
 fn settings_get(state: State<'_, AppState>) -> Result<Settings, String> {
     state.store.load().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn settings_set(state: State<'_, AppState>, settings: Settings) -> Result<Settings, String> {
-    state
+fn settings_set(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    settings: Settings,
+) -> Result<Settings, String> {
+    let applied = state
         .bus
         .apply(&state.store, settings)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    position_bar(&app, &applied);
+    Ok(applied)
 }
 
 #[tauri::command]
@@ -79,6 +102,169 @@ fn calc_eval(expr: String) -> Result<String, String> {
     core_calc_eval(&expr)
         .map(|v| v.to_string())
         .map_err(|e| e.to_string())
+}
+
+/// Open a search result: apps/files via ShellExecute (default handler for
+/// files), web only when the user opted in (F3 — never silent Bing).
+#[tauri::command]
+fn open_result(
+    state: State<'_, AppState>,
+    item: ResultRef,
+    as_admin: Option<bool>,
+) -> Result<(), String> {
+    let settings = state.store.load().unwrap_or_default();
+    match item.kind.as_str() {
+        "app" => {
+            let path = item.path.as_deref().ok_or("app result without path")?;
+            state.search.record_launch(path, now_ms());
+            shell_launch_app(path, &[], as_admin.unwrap_or(false)).map_err(|e| e.to_string())
+        }
+        "file" => {
+            let path = item.path.as_deref().ok_or("file result without path")?;
+            shell_launch_app(path, &[], as_admin.unwrap_or(false)).map_err(|e| e.to_string())
+        }
+        "web" => {
+            if !settings.search.web_opt_in {
+                return Err("web results are disabled (Settings → Search)".into());
+            }
+            let url = item.path.as_deref().ok_or("web result without url")?;
+            shell_launch_app(url, &[], false).map_err(|e| e.to_string())
+        }
+        _ => Ok(()),
+    }
+}
+
+#[tauri::command]
+fn launch_app(
+    state: State<'_, AppState>,
+    path: String,
+    args: Option<Vec<String>>,
+    as_admin: Option<bool>,
+) -> Result<(), String> {
+    state.search.record_launch(&path, now_ms());
+    shell_launch_app(&path, &args.unwrap_or_default(), as_admin.unwrap_or(false))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn window_list() -> Vec<WindowInfo> {
+    list_windows()
+}
+
+#[tauri::command]
+fn window_focus(id: u64) -> Result<(), String> {
+    focus_window(id).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn window_minimize(id: u64) -> Result<(), String> {
+    minimize_window(id).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn window_close(id: u64) -> Result<(), String> {
+    close_window(id).map_err(|e| e.to_string())
+}
+
+/// Base64 PNG data-url for an exe/lnk, or null → UI draws a fallback tile.
+#[tauri::command]
+fn app_icon(path: String, size: Option<u32>) -> Option<String> {
+    let bytes = icon_png(&path, size.unwrap_or(48))?;
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    Some(format!("data:image/png;base64,{}", STANDARD.encode(bytes)))
+}
+
+fn show_window(app: &AppHandle, label: &str) -> Result<(), String> {
+    let w = app
+        .get_webview_window(label)
+        .ok_or_else(|| format!("no window '{label}'"))?;
+    w.show().map_err(|e| e.to_string())?;
+    w.set_focus().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn open_search(app: AppHandle) -> Result<(), String> {
+    show_window(&app, "search")
+}
+
+#[tauri::command]
+fn close_search(app: AppHandle) -> Result<(), String> {
+    let w = app
+        .get_webview_window("search")
+        .ok_or("no window 'search'")?;
+    w.hide().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn open_settings(app: AppHandle) -> Result<(), String> {
+    show_window(&app, "settings")
+}
+
+#[tauri::command]
+fn app_quit(app: AppHandle) {
+    app.exit(0)
+}
+
+#[tauri::command]
+fn bar_reposition(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let settings = state.store.load().map_err(|e| e.to_string())?;
+    position_bar(&app, &settings);
+    Ok(())
+}
+
+/// Chrome Bloom pill size in logical px (window is the bar plus tray pad).
+const BAR_W_LOGICAL: f64 = 760.0;
+const BAR_H_LOGICAL: f64 = 104.0;
+const BAR_MARGIN_LOGICAL: f64 = 12.0;
+
+/// Place the bar window at the configured screen edge (F1), scaled by
+/// `bar.scale`, using physical pixels from the primary monitor.
+fn position_bar(app: &AppHandle, settings: &Settings) {
+    let Some(bar) = app.get_webview_window("bar") else {
+        return;
+    };
+    let Ok(Some(monitor)) = app.primary_monitor() else {
+        return;
+    };
+    let m = monitor.size();
+    let scale = monitor.scale_factor();
+    let user = f64::from(settings.bar.scale);
+    let w = (BAR_W_LOGICAL * scale * user) as u32;
+    let h = (BAR_H_LOGICAL * scale * user) as u32;
+    let margin = (BAR_MARGIN_LOGICAL * scale) as i32;
+
+    let (x, y) = match settings.bar.position {
+        BarPosition::Top | BarPosition::Bottom => {
+            let x = match settings.bar.alignment {
+                BarAlignment::Left => margin,
+                BarAlignment::Right => m.width as i32 - w as i32 - margin,
+                BarAlignment::Center => (m.width as i32 - w as i32) / 2,
+            };
+            let y = match settings.bar.position {
+                BarPosition::Top => margin,
+                _ => m.height as i32 - h as i32 - margin,
+            };
+            (x, y)
+        }
+        BarPosition::Left | BarPosition::Right => {
+            // Vertical bars keep the horizontal alignment axis as vertical.
+            let y = match settings.bar.alignment {
+                BarAlignment::Left => margin,
+                BarAlignment::Right => m.height as i32 - h as i32 - margin,
+                BarAlignment::Center => (m.height as i32 - h as i32) / 2,
+            };
+            let x = match settings.bar.position {
+                BarPosition::Left => margin,
+                _ => m.width as i32 - w as i32 - margin,
+            };
+            (x, y)
+        }
+    };
+
+    let _ = bar.set_size(PhysicalSize::new(w, h));
+    let _ = bar.set_position(PhysicalPosition::new(x, y));
+    let _ = bar.set_always_on_top(true);
 }
 
 /// Streams the answer to the search window via `ai://chunk` events
@@ -119,6 +305,17 @@ fn ai_chat_start(
         let (_, _) = tokio::join!(provider.stream(ChatRequest::new(prompt), tx), pump);
     });
     Ok(())
+}
+
+/// Store an API key for a provider in the OS credential store (F4: never in
+/// settings.json, never logged).
+#[tauri::command]
+fn set_provider_key(
+    state: State<'_, AppState>,
+    provider_id: String,
+    key: String,
+) -> Result<(), String> {
+    state.keys.set(&provider_id, &key)
 }
 
 /// Step 1 of §3.5: semver-gated check. `None` = repo has no releases yet
@@ -223,14 +420,14 @@ fn now_ms() -> i64 {
         .unwrap_or(0)
 }
 
-/// `%LOCALAPPDATA%\updates\` on Windows (temp dir elsewhere).
+/// Staging area for the verified download (temp dir; cleared per-install).
 fn update_dir() -> PathBuf {
     std::env::temp_dir().join("win11-taskbar-redesign-updates")
 }
 
 /// Bar window factory — one per monitor in stage 05, positioned with
-/// `core_shell::BarGeometry` from settings. The default three windows come
-/// from `tauri.conf.json`; this stays for runtime (re-)creation.
+/// `position_bar`. The default three windows come from `tauri.conf.json`;
+/// this stays for runtime (re-)creation.
 #[allow(dead_code)]
 fn create_bar_window(app: &AppHandle) -> tauri::Result<()> {
     WebviewWindowBuilder::new(app, "bar", WebviewUrl::App("index.html".into()))
@@ -256,18 +453,56 @@ fn main() {
     let store = SettingsStore::with_default_dir().unwrap_or_else(|_| {
         SettingsStore::new(std::env::temp_dir().join("win11-taskbar-redesign"))
     });
+    // Frequency/recency DB sits next to settings.json; degrade to unranked
+    // search if the DB can't be opened rather than failing to start.
+    let search = match FrequencyDb::create(&store.dir().join("frequency.redb")) {
+        Ok(freq) => SearchService::new().with_freq(freq),
+        Err(_) => SearchService::new(),
+    };
+    let keys: Box<dyn KeyStore> = {
+        #[cfg(target_os = "windows")]
+        {
+            Box::new(core_ai::keys::WindowsCredentialKeyStore::new())
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            Box::new(core_ai::InMemoryKeyStore::default())
+        }
+    };
     let state = AppState {
         store,
         bus: ChangeBus::new(),
-        keys: Box::new(InMemoryKeyStore::default()),
-        search: SearchService::new(),
+        keys,
+        search,
         update: Mutex::new(UpdateState::default()),
     };
 
     tauri::Builder::default()
         .manage(state)
         .setup(|app| {
-            init_tray(app.handle());
+            let handle = app.handle();
+            init_tray(handle);
+            let settings = app.state::<AppState>().store.load().unwrap_or_default();
+            position_bar(handle, &settings);
+            if let Some(bar) = handle.get_webview_window("bar") {
+                let _ = bar.show();
+            }
+            // Center the search panel over the primary monitor.
+            if let Some(search) = handle.get_webview_window("search") {
+                let _ = search.center();
+                let _ = search.hide();
+                // Hide on blur, like Win+Search (F3).
+                let w = search.clone();
+                search.on_window_event(move |ev| {
+                    if let tauri::WindowEvent::Focused(false) = ev {
+                        let _ = w.hide();
+                    }
+                });
+            }
+            if let Some(settings_w) = handle.get_webview_window("settings") {
+                let _ = settings_w.center();
+                let _ = settings_w.hide();
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -275,6 +510,19 @@ fn main() {
             settings_set,
             search_query,
             calc_eval,
+            open_result,
+            launch_app,
+            window_list,
+            window_focus,
+            window_minimize,
+            window_close,
+            app_icon,
+            open_search,
+            close_search,
+            open_settings,
+            app_quit,
+            bar_reposition,
+            set_provider_key,
             ai_chat_start,
             updater_check,
             updater_download,

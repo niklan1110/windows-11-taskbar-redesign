@@ -148,6 +148,13 @@ impl Default for HotkeySettings {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Pin {
+    pub name: String,
+    pub path: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -159,6 +166,8 @@ pub struct Settings {
     pub ai: AiSettings,
     pub updates: UpdatesSettings,
     pub hotkeys: HotkeySettings,
+    /// Pinned apps shown as tiles on the bar (F1).
+    pub pins: Vec<Pin>,
 }
 
 impl Default for Settings {
@@ -172,6 +181,7 @@ impl Default for Settings {
             ai: AiSettings::default(),
             updates: UpdatesSettings::default(),
             hotkeys: HotkeySettings::default(),
+            pins: Vec::new(),
         }
     }
 }

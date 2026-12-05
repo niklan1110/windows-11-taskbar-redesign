@@ -7,13 +7,14 @@
     "frontendDist": "../ui"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "label": "bar",
         "title": "Win11 Taskbar Redesign",
         "url": "index.html",
-        "width": 860,
-        "height": 88,
+        "width": 760,
+        "height": 104,
         "transparent": true,
         "alwaysOnTop": true,
         "decorations": false,
@@ -21,7 +22,8 @@
         "visibleOnAllWorkspaces": true,
         "resizable": false,
         "shadow": false,
-        "center": true
+        "visible": false,
+        "focus": false
       },
       {
         "label": "search",

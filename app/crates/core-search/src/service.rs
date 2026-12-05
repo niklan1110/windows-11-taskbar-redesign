@@ -50,6 +50,14 @@ impl SearchService {
         self
     }
 
+    /// Note that the user launched `path`, so ranking favours it next time
+    /// (F3 recency/frequency boost). Best-effort: no DB → no-op.
+    pub fn record_launch(&self, path: &str, now_ms: i64) {
+        if let Some(freq) = &self.freq {
+            let _ = freq.record_hit(path, now_ms);
+        }
+    }
+
     /// One search round: pinned calc/units items first, then ranked
     /// apps+files, then the AI band, then (opt-in) web suggestions.
     pub fn search(&self, query: &str, ctx: &QueryCtx) -> Vec<SearchItem> {

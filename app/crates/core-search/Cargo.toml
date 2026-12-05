@@ -14,4 +14,14 @@ serde.workspace = true
 thiserror.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-windows.workspace = true
+# Win32_System_Search: ISearchQueryHelper *and* the OLE DB interfaces
+# (IDBInitialize/ICommandText/IRowset live there in windows 0.58);
+# Win32_Storage_IndexServer unlocks DBPROP/DBBINDING (DBID lives there);
+# Win32_System_Variant: VariantClear for the init-property VARIANTs.
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_System_Search",
+  "Win32_System_Variant",
+  "Win32_Storage_IndexServer",
+] }
