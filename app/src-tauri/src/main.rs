@@ -287,6 +287,20 @@ fn ai_chat_start(
         .ok_or("no provider configured")?
         .clone();
     let provider = build_provider(&cfg, state.keys.as_ref());
+    // F4 integrated search: read-only local pass first, top paths offered
+    // to the model so answers cite real files (chip-able in the panel).
+    let ctx = core_search::service::QueryCtx {
+        now_ms: now_ms(),
+        web_opt_in: false,
+        max_results: core_ai::grounding::MAX_GROUNDING_RESULTS,
+    };
+    let paths: Vec<String> = state
+        .search
+        .search(&prompt, &ctx)
+        .into_iter()
+        .filter_map(|item| item.path)
+        .collect();
+    let prompt = core_ai::grounding::grounded_prompt(&prompt, &paths);
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<core_ai::ChatChunk>();
     let app_for_task = app.clone();
     let id = cfg.id.clone();
@@ -441,11 +455,48 @@ fn create_bar_window(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Tray mirror seam — inert unless built with `--features tray` (§3.7).
-fn init_tray(_app: &AppHandle) {
+/// App-owned tray icon (§3.7 seam, `tray` feature): icon + menu
+/// (Search…/Settings…/Quit). Full third-party tray *mirroring* (the
+/// undocumented Shell tray broker) is deliberately out of v1 — see
+/// stages/08_tray_mirror/output/tray-report.md.
+fn init_tray(app: &AppHandle) {
     #[cfg(feature = "tray")]
     {
-        // Stage 08: Shell_NotifyIcon message bridge → core_shell::tray events.
+        use tauri::menu::{Menu, MenuItem};
+        use tauri::tray::TrayIconBuilder;
+
+        let Ok(search_i) = MenuItem::with_id(app, "tray-search", "Search…", true, None::<&str>)
+        else {
+            return;
+        };
+        let Ok(settings_i) =
+            MenuItem::with_id(app, "tray-settings", "Settings…", true, None::<&str>)
+        else {
+            return;
+        };
+        let Ok(quit_i) = MenuItem::with_id(app, "tray-quit", "Quit", true, None::<&str>) else {
+            return;
+        };
+        let Ok(menu) = Menu::with_items(app, &[&search_i, &settings_i, &quit_i]) else {
+            return;
+        };
+        let mut builder = TrayIconBuilder::with_id("app-tray")
+            .menu(&menu)
+            .tooltip("Win11 Taskbar Redesign")
+            .on_menu_event(|app, event| match event.id.as_ref() {
+                "tray-search" => {
+                    let _ = open_search(app.clone());
+                }
+                "tray-settings" => {
+                    let _ = open_settings(app.clone());
+                }
+                "tray-quit" => app.exit(0),
+                _ => {}
+            });
+        if let Some(icon) = app.default_window_icon() {
+            builder = builder.icon(icon.clone());
+        }
+        let _ = builder.build(app);
     }
 }
 
@@ -479,10 +530,27 @@ fn main() {
 
     tauri::Builder::default()
         .manage(state)
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                        let _ = open_search(app.clone());
+                    }
+                })
+                .build(),
+        )
         .setup(|app| {
             let handle = app.handle();
             init_tray(handle);
             let settings = app.state::<AppState>().store.load().unwrap_or_default();
+            use tauri_plugin_global_shortcut::GlobalShortcutExt;
+            if let Err(e) = handle
+                .global_shortcut()
+                .register(settings.hotkeys.search.as_str())
+            {
+                // A taken/invalid hotkey must not stop the app from starting.
+                eprintln!("hotkey {} not registered: {e}", settings.hotkeys.search);
+            }
             position_bar(handle, &settings);
             if let Some(bar) = handle.get_webview_window("bar") {
                 let _ = bar.show();

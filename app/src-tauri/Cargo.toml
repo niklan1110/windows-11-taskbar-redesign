@@ -12,6 +12,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 base64 = "0.22"
 tauri = { version = "2", features = [] }
+tauri-plugin-global-shortcut = "2"
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -24,6 +25,8 @@ core-updater.workspace = true
 core-voice.workspace = true
 
 [features]
-default = []
-# Tray mirror off by default (architecture.md §3.7).
-tray = ["core-shell/tray"]
+# App-owned tray icon (Search/Settings/Quit) ships on; third-party tray
+# mirroring stays out of v1 (see stage 08 tray-report).
+default = ["tray"]
+# Tray mirror seam (architecture.md §3.7).
+tray = ["core-shell/tray", "tauri/tray-icon"]

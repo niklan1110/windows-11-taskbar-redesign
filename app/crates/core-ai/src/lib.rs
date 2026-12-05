@@ -6,6 +6,7 @@
 //! without a server. API keys go through [`keys::KeyStore`], never settings
 //! JSON, and are never logged.
 
+pub mod grounding;
 pub mod keys;
 pub mod provider;
 pub mod registry;
