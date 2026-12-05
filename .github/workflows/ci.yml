@@ -1,5 +1,11 @@
 name: CI
 
+# Cheap gates only: the Linux core job runs on every push. The Windows build
+# (src-tauri compile + NSIS/portable bundle) is the `Build Windows image`
+# workflow — triggered manually (workflow_dispatch) so one Windows runner
+# session covers a whole batch of fixes (owner request, 2026-12-05: don't
+# spend CI minutes per bug).
+
 on:
   push:
   pull_request:
@@ -19,6 +25,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy (each default member, -D warnings)
@@ -29,19 +38,3 @@ jobs:
         run: cargo test
       - name: Headless smoke (barctl)
         run: cargo run -q -p barctl -- --smoke
-
-  # src-tauri (win11-tauri) is Windows-only: WebView2 lives on the Windows
-  # SDK, so the bar/settings windows compile-gate here. A plain
-  # `cargo build --workspace` needs no tauri-action (that is for bundling /
-  # signing); the WebView2 loader is resolved at link/runtime, not build time.
-  app-windows:
-    runs-on: windows-latest
-    needs: core
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build workspace (includes src-tauri)
-        run: cargo build --workspace
