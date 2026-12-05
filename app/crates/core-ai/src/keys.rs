@@ -72,13 +72,13 @@ impl KeyStore for WindowsCredentialKeyStore {
     }
 
     fn set(&self, provider_id: &str, secret: &str) -> Result<(), String> {
-        keyring::Entry::new(&self.service, provider_id)?
-            .set_password(secret)
-            .map_err(|e| e.to_string())
+        let entry = keyring::Entry::new(&self.service, provider_id).map_err(|e| e.to_string())?;
+        entry.set_password(secret).map_err(|e| e.to_string())
     }
 
     fn delete(&self, provider_id: &str) -> Result<(), String> {
-        match keyring::Entry::new(&self.service, provider_id)?.delete_credential() {
+        let entry = keyring::Entry::new(&self.service, provider_id).map_err(|e| e.to_string())?;
+        match entry.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(e) => Err(e.to_string()),
         }
