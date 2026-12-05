@@ -1,0 +1,28 @@
+[package]
+name = "win11-tauri"
+description = "Tauri 2.x shell: bar/search/settings windows + IPC surface over the core crates (Windows-only; excluded from workspace default-members)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+core-ai.workspace = true
+core-search.workspace = true
+core-settings.workspace = true
+core-shell.workspace = true
+core-updater.workspace = true
+core-voice.workspace = true
+
+[features]
+default = []
+# Tray mirror off by default (architecture.md §3.7).
+tray = ["core-shell/tray"]

@@ -1,0 +1,129 @@
+/* Chrome Bloom — ported from stages/02_design/prototypes/chrome-bloom.html.
+   Metal surfaces, graphite scene, warm amber accent. Type: Inter. */
+:root {
+  --text-1: #20262d;
+  --text-1d: #e8edf2;
+  --text-2: #5a646f;
+  --text-3: #8a94a0;
+  --metal: linear-gradient(180deg, #f2f5f8 0%, #d9e0e7 18%, #aeb8c2 44%, #cfd7de 56%, #eef2f6 78%, #9aa5b0 100%);
+  --metal-dark: linear-gradient(180deg, #3a424c 0%, #242a31 40%, #1c2126 60%, #2e353d 100%);
+  --accent: #ea580c;
+  --accent-hi: #fb923c;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: Inter, system-ui, sans-serif;
+  color: #e8edf2;
+  background: #171b20;
+  background-image:
+    radial-gradient(1100px 720px at 20% 18%, rgba(96, 116, 140, 0.35), transparent 62%),
+    radial-gradient(900px 640px at 82% 30%, rgba(70, 84, 104, 0.4), transparent 60%),
+    radial-gradient(1200px 780px at 60% 92%, rgba(234, 88, 12, 0.10), transparent 58%);
+  min-height: 100vh;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");
+}
+
+/* metal surface recipe: brushed gradient + hairlines + iridescent corner */
+.metal {
+  position: relative; border-radius: 22px; background: var(--metal);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 26px 60px rgba(0, 0, 0, 0.5);
+}
+.metal::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 3px, rgba(255, 255, 255, 0.045) 3px 4px);
+}
+.metal::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0.5;
+  background: conic-gradient(from 200deg at 88% 118%, rgba(56, 189, 248, 0.22), rgba(232, 121, 249, 0.16) 22%, transparent 38%);
+}
+
+/* bar */
+.bar-wrap { position: fixed; left: 50%; bottom: 14px; translate: -50% 0; }
+.bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; height: 72px; padding: 0 15px; border-radius: 22px; }
+.tile {
+  position: relative; width: 47px; height: 47px; border-radius: 12px; display: grid; place-items: center;
+  border: 1px solid rgba(232, 237, 242, 0.16);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 1px rgba(0, 0, 0, 0.25), 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+.tile svg { width: 23px; height: 23px; }
+.tile.graphite { background: var(--metal-dark); }
+.tile.graphite svg { stroke: #d5dde4; }
+.run { position: absolute; bottom: -8px; left: 50%; translate: -50% 0; width: 15px; height: 3px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 8px rgba(234, 88, 12, 0.7); }
+
+/* brand tiles — original brand colors kept (locked design decision) */
+.tile.excel { background: linear-gradient(160deg, #2f9157, #14562f); }
+.tile.music { background: linear-gradient(150deg, #f472b6, #be185d); }
+.tile.explorer { background: linear-gradient(160deg, #ffffff, #e6ebf0); }
+.tile.chrome { background: conic-gradient(from 30deg, #EA4335 0 33%, #FBBC05 0 66%, #34A853 0); }
+.chrome-dot { width: 25px; height: 25px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.chrome-dot i { width: 13px; height: 13px; border-radius: 50%; background: #4285F4; display: block; }
+
+.sz {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; height: 49px; padding: 0 17px;
+  border-radius: 14px; white-space: nowrap; background: var(--metal-dark);
+  border: 1px solid rgba(232, 237, 242, 0.16); box-shadow: inset 0 1px 0 rgba(232, 237, 242, 0.16);
+  color: var(--text-3); font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.kbd { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 6px; background: rgba(232, 237, 242, 0.08); border: 1px solid rgba(232, 237, 242, 0.16); color: var(--text-3); }
+.sep { width: 1px; height: 34px; margin: 0 4px; position: relative; z-index: 1; background: linear-gradient(rgba(0, 0, 0, 0.3), rgba(255, 255, 255, 0.7), rgba(0, 0, 0, 0.3)); }
+.tray { position: relative; z-index: 1; display: flex; align-items: center; gap: 15px; color: var(--text-2); }
+.tray svg { width: 17px; height: 17px; }
+.clock { text-align: right; line-height: 1.35; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-1); }
+.clock small { display: block; color: var(--text-2); font-weight: 500; font-size: 12px; }
+
+/* panels (search + settings): dark brushed slab */
+.panel {
+  position: relative; padding: 26px 30px 18px; border-radius: 24px;
+  background: var(--metal-dark); border: 1px solid rgba(232, 237, 242, 0.16);
+  box-shadow: inset 0 1px 0 rgba(232, 237, 242, 0.18), 0 50px 110px rgba(0, 0, 0, 0.6);
+}
+.panel::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 3px, rgba(232, 237, 242, 0.018) 3px 4px);
+}
+.q {
+  position: relative; display: flex; align-items: center; gap: 14px; height: 58px; padding: 0 20px;
+  border-radius: 14px; font-size: 17px; font-weight: 500; background: rgba(9, 12, 15, 0.6);
+  border: 1px solid rgba(251, 146, 60, 0.5);
+  box-shadow: inset 0 1px 0 rgba(232, 237, 242, 0.06), 0 0 0 4px rgba(234, 88, 12, 0.1);
+}
+.q input { flex: 1; background: none; border: none; outline: none; color: var(--text-1d); font: inherit; }
+.q .mic { color: var(--text-3); display: grid; place-items: center; cursor: not-allowed; }
+.group { position: relative; margin-top: 20px; }
+.group h4 { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); margin: 0 6px 10px; }
+.row { position: relative; display: flex; align-items: center; gap: 14px; padding: 9px 14px; border-radius: 13px; font-size: 14.5px; font-weight: 500; }
+.row .tile { width: 38px; height: 38px; border-radius: 11px; }
+.row .tile svg { width: 19px; height: 19px; }
+.row.sel { background: rgba(234, 88, 12, 0.10); box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.45); }
+.row .sub { margin-left: auto; font-size: 12.5px; font-weight: 400; color: var(--text-3); }
+.ai {
+  position: relative; margin-top: 20px; padding: 16px 18px; border-radius: 14px;
+  background: rgba(232, 237, 242, 0.04); border: 1px solid rgba(232, 237, 242, 0.12);
+}
+.ai b { color: var(--accent-hi); font-size: 13.5px; font-weight: 600; }
+.ai p { font-size: 13px; color: var(--text-3); margin-top: 6px; line-height: 1.55; }
+.ai .answer { font-size: 13.5px; line-height: 1.6; color: var(--text-1d); margin-top: 8px; white-space: pre-wrap; }
+.foot { position: relative; display: flex; gap: 18px; margin-top: 16px; padding-top: 13px; border-top: 1px solid rgba(232, 237, 242, 0.1); font-size: 12px; color: var(--text-3); }
+.foot b { color: var(--text-1d); font-weight: 600; }
+
+/* buttons + progress (settings/updates) */
+.btn {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px;
+  border-radius: 11px; border: 1px solid rgba(232, 237, 242, 0.16); background: var(--metal-dark);
+  color: var(--text-1d); font: 500 13.5px Inter, system-ui, sans-serif; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(232, 237, 242, 0.16);
+}
+.btn:hover { border-color: rgba(251, 146, 60, 0.5); }
+.btn.primary { border-color: rgba(251, 146, 60, 0.6); box-shadow: inset 0 1px 0 rgba(251, 146, 60, 0.3), 0 0 0 3px rgba(234, 88, 12, 0.12); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.progress { position: relative; z-index: 1; height: 5px; border-radius: 3px; background: rgba(232, 237, 242, 0.08); overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-hi)); transition: width 0.2s; }
+.field { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 14px; color: var(--text-1d); }
+.field select, .field input[type="text"], .field input[type="number"] {
+  margin-left: auto; background: rgba(9, 12, 15, 0.6); color: var(--text-1d); border: 1px solid rgba(232, 237, 242, 0.16);
+  border-radius: 9px; padding: 7px 10px; font: 500 13px Inter, system-ui, sans-serif;
+}
+.field .hint { margin-left: 12px; font-size: 12px; color: var(--text-3); }

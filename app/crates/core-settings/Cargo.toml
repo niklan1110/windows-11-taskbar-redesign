@@ -1,0 +1,15 @@
+[package]
+name = "core-settings"
+description = "Settings v1 schema, atomic JSON persistence, change bus (architecture.md §3.6)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+core-ai.workspace = true
+dirs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true

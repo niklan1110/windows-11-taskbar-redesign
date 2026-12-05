@@ -1,0 +1,58 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Win11 Taskbar Redesign",
+  "version": "0.1.0",
+  "identifier": "com.niklan1110.win11taskbar",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "bar",
+        "title": "Win11 Taskbar Redesign",
+        "url": "index.html",
+        "width": 860,
+        "height": 88,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "decorations": false,
+        "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true,
+        "resizable": false,
+        "shadow": false,
+        "center": true
+      },
+      {
+        "label": "search",
+        "title": "Search",
+        "url": "search.html",
+        "width": 820,
+        "height": 640,
+        "visible": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "decorations": false,
+        "skipTaskbar": true,
+        "resizable": false
+      },
+      {
+        "label": "settings",
+        "title": "Settings",
+        "url": "settings.html",
+        "width": 980,
+        "height": 720,
+        "visible": false,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.png"]
+  }
+}

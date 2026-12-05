@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- Chrome Bloom settings: theme/bar/tray/search/AI/updates/hotkeys sections
+     (architecture.md §3.6). The Updates section drives updater_check /
+     updater_download / updater_install and degrades gracefully in a plain
+     browser. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="color-scheme" content="dark" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="chrome-bloom.css" />
+  <style>
+    body { padding: 34px 0 60px; }
+    main { width: 790px; margin: 0 auto; display: grid; gap: 22px; }
+    h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+    .panel section { padding-bottom: 18px; }
+    .panel section + section { padding-top: 6px; }
+    .status { font-size: 13px; color: var(--text-3); margin-top: 10px; min-height: 18px; }
+    .changelog { font-size: 13px; color: var(--text-3); line-height: 1.55; white-space: pre-wrap; margin-top: 10px; }
+    .actions { display: flex; gap: 10px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Win11 Taskbar Redesign — Settings</h1>
+    <div class="panel">
+      <section>
+        <div class="group"><h4>Theme</h4>
+          <div class="field">Variant <select id="themeVariant"><option>chrome-bloom</option></select></div>
+        </div>
+      </section>
+      <section>
+        <div class="group"><h4>Bar</h4>
+          <div class="field">Position <select id="barPosition"><option>bottom</option><option>top</option><option>left</option><option>right</option></select></div>
+          <div class="field">Alignment <select id="barAlignment"><option>center</option><option>left</option><option>right</option></select></div>
+          <div class="field">Scale <input id="barScale" type="number" min="0.5" max="2" step="0.05" value="1" /></div>
+          <div class="field">Auto-hide <input id="barAutoHide" type="checkbox" /></div>
+        </div>
+      </section>
+      <section>
+        <div class="group"><h4>Search</h4>
+          <div class="field">Web suggestions <input id="webOptIn" type="checkbox" /> <span class="hint">off by default (F3)</span></div>
+          <div class="field">Search hotkey <input id="hotkeySearch" type="text" value="Alt+S" /></div>
+        </div>
+      </section>
+      <section>
+        <div class="group"><h4>Updates</h4>
+          <div class="field">Current version <span id="currentVersion" class="hint">—</span></div>
+          <div class="field">Automatic background check <input id="autoCheck" type="checkbox" /> <span class="hint">daily, tray badge only</span></div>
+          <div class="actions">
+            <button class="btn primary" id="checkBtn">Check for updates</button>
+            <button class="btn" id="downloadBtn" disabled>Download</button>
+            <button class="btn" id="installBtn" disabled>Install &amp; Restart</button>
+          </div>
+          <div class="progress" style="margin-top:14px"><i id="progressBar"></i></div>
+          <div class="status" id="updateStatus">Update checks run against this repo's GitHub Releases; every download is SHA-256-verified before it can be installed.</div>
+          <pre class="changelog" id="changelog" hidden></pre>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="bridge.js"></script>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const status = (msg) => { $("updateStatus").textContent = msg; };
+
+    w11listen("updater://progress", (p) => {
+      if (p.total > 0) $("progressBar").style.width = ((p.done / p.total) * 100).toFixed(1) + "%";
+    });
+
+    async function loadSettings() {
+      try {
+        const s = await w11invoke("settings_get", {});
+        $("themeVariant").value = s.theme.variant;
+        $("barPosition").value = s.bar.position;
+        $("barAlignment").value = s.bar.alignment;
+        $("barScale").value = s.bar.scale;
+        $("barAutoHide").checked = s.bar.auto_hide;
+        $("webOptIn").checked = s.search.web_opt_in;
+        $("hotkeySearch").value = s.hotkeys.search;
+        $("autoCheck").checked = s.updates.auto_check;
+      } catch (_) { /* plain browser: keep defaults shown */ }
+    }
+
+    async function saveSettings() {
+      try {
+        const s = await w11invoke("settings_get", {});
+        s.theme.variant = $("themeVariant").value;
+        s.bar.position = $("barPosition").value;
+        s.bar.alignment = $("barAlignment").value;
+        s.bar.scale = parseFloat($("barScale").value) || 1;
+        s.bar.auto_hide = $("barAutoHide").checked;
+        s.search.web_opt_in = $("webOptIn").checked;
+        s.hotkeys.search = $("hotkeySearch").value;
+        s.updates.auto_check = $("autoCheck").checked;
+        await w11invoke("settings_set", { settings: s });
+        status("Settings saved.");
+      } catch (_) { status("Settings preview (open inside the app to persist)."); }
+    }
+
+    let updateInfo = null;
+
+    $("checkBtn").addEventListener("click", async () => {
+      status("Checking GitHub Releases…");
+      try {
+        const info = await w11invoke("updater_check", {});
+        if (!info) { $("currentVersion").textContent = "v0.1.0"; status("No releases published yet — you are on the latest build."); return; }
+        updateInfo = info;
+        $("currentVersion").textContent = "v" + info.current;
+        $("changelog").hidden = false;
+        $("changelog").textContent = info.changelog || "(no changelog)";
+        if (info.update_available) {
+          status(`Update available: ${info.latest} (${info.asset || "no asset"})`);
+          $("downloadBtn").disabled = false;
+        } else {
+          status(`Up to date (${info.latest}).`);
+        }
+      } catch (e) {
+        status("Check failed: " + e);
+      }
+    });
+
+    $("downloadBtn").addEventListener("click", async () => {
+      status("Downloading…");
+      $("progressBar").style.width = "0%";
+      try {
+        const file = await w11invoke("updater_download", {});
+        $("progressBar").style.width = "100%";
+        status("Downloaded and SHA-256 verified: " + file);
+        $("installBtn").disabled = false;
+      } catch (e) {
+        status("Refused: " + e + " — nothing was installed.");
+        $("installBtn").disabled = true;
+      }
+    });
+
+    $("installBtn").addEventListener("click", async () => {
+      try {
+        const out = await w11invoke("updater_install", {});
+        status(out && out.kind === "would_install"
+          ? "Verified file staged (dev box): " + out.note
+          : "Installed — restarting…");
+      } catch (e) { status("Install failed: " + e); }
+    });
+
+    document.querySelectorAll("select, input").forEach((el) => el.addEventListener("change", saveSettings));
+    loadSettings();
+  </script>
+</body>
+</html>

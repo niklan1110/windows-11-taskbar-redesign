@@ -1,0 +1,17 @@
+[package]
+name = "core-updater"
+description = "GitHub Releases update path: check, download, SHA-256 verify against CHECKSUMS.txt, install/swap (architecture.md §3.5)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+futures-util.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+semver.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true

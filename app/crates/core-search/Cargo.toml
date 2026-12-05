@@ -1,0 +1,17 @@
+[package]
+name = "core-search"
+description = "Search pipeline: app index, file search seam, calculator/units, nucleo ranking + redb frequency DB, gated web source (architecture.md §3.2)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+nucleo-matcher.workspace = true
+redb.workspace = true
+regex.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true

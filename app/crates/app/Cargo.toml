@@ -1,0 +1,22 @@
+[package]
+name = "barctl"
+description = "Headless demo/CLI for the taskbar core crates: `barctl --smoke` runs the end-to-end pipeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "barctl"
+path = "src/main.rs"
+
+[dependencies]
+core-ai.workspace = true
+core-search.workspace = true
+core-settings.workspace = true
+core-shell.workspace = true
+core-updater.workspace = true
+core-voice.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

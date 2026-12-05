@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Chrome Bloom bar — ported from stages/02_design/prototypes/chrome-bloom.html.
+     Brand tiles keep original colors; amber bars mark running apps. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="color-scheme" content="dark" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="chrome-bloom.css" />
+  <style>
+    body { background: transparent; height: 100vh; overflow: hidden; }
+    body::after { display: none; }
+  </style>
+</head>
+<body>
+  <div class="bar-wrap">
+    <div class="bar metal" id="bar">
+      <div class="sz" id="searchPill" title="Open search (Alt+S)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
+        </svg>
+        <span>Search apps, files, AI…</span><span class="kbd">Alt S</span>
+      </div>
+      <div class="sep"></div>
+      <div class="tile excel" title="Report — Q4.xlsx (running)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+          <rect x="4" y="11" width="3.4" height="9" rx="1" /><rect x="10.3" y="6" width="3.4" height="14" rx="1" /><rect x="16.6" y="2.5" width="3.4" height="17.5" rx="1" />
+        </svg><span class="run"></span>
+      </div>
+      <div class="tile chrome" title="Google Chrome (running)">
+        <span class="chrome-dot"><i></i></span><span class="run"></span>
+      </div>
+      <div class="tile explorer" title="File Explorer">
+        <svg viewBox="0 0 24 24" fill="#F4B400" stroke="#c98a00" stroke-width="1">
+          <path d="M3 7c0-1.1.9-2 2-2h4.2l2 2H19c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2z" />
+        </svg>
+      </div>
+      <div class="tile music" title="Music">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+          <path d="M9 18V6l11-2v12" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" />
+        </svg>
+      </div>
+      <div class="sep"></div>
+      <div class="tray">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10.5 10.5 0 0 1 13 0M8.5 16a6 6 0 0 1 7 0" /><circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none" /></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 5 9H2v6h3l6 4zM15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="8" width="17" height="8" rx="2" /><path d="M21.5 11v2" stroke-width="2.6" /><rect x="4" y="10" width="10" height="4" rx="1" fill="#ea580c" stroke="none" /></svg>
+        <div class="clock" id="clock">10:24<small>12/05/2026</small></div>
+      </div>
+    </div>
+  </div>
+  <script src="bridge.js"></script>
+  <script>
+    "use strict";
+    // live clock in the tray cluster
+    const clock = document.getElementById("clock");
+    const tick = () => {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      clock.firstChild.textContent = `${hh}:${mm}`;
+      clock.querySelector("small").textContent =
+        `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}/${d.getFullYear()}`;
+    };
+    tick();
+    setInterval(tick, 10_000);
+    // pill opens the search window (no-op in a plain browser)
+    document.getElementById("searchPill").addEventListener("click", async () => {
+      try { await w11invoke("plugin:window|show", { label: "search" }); } catch (_) { /* browser */ }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+name: Release (stub)
+
+# Placeholder only — the real pipeline (NSIS + portable build, CHECKSUMS.txt,
+# GitHub Release upload) is finalized in stage 10_packaging_release per
+# stages/03_architecture/output/architecture.md §5. This workflow must never
+# publish anything.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: TODO
+        run: |
+          echo "Release pipeline is not implemented yet."
+          echo "TODO (stage 10_packaging_release): cargo build --release + tauri build --no-bundle on windows-latest,"
+          echo "sha256sum both artifacts -> CHECKSUMS.txt, attach to GitHub Release."
+          echo "Unsigned for v1; Azure Trusted Signing is the named fast-follow."
