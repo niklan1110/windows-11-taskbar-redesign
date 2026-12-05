@@ -1,0 +1,135 @@
+<!doctype html>
+<!-- R2 "Frost Depth" — thick frosted acrylic sheets in parallax layers. Refs: 21st.dev cult-ui distorted-glass / Animated AI Chat (frosted depth), Refero: Minimalissimo neutrals + Lightdash layering; light theme per anti-slop default. Accent: blue #2563eb (trust; Windows-adjacent, not indigo). Type: Inter 400/500/600. -->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --text-1:#101418; --text-2:rgba(16,20,24,.68); --text-3:rgba(16,20,24,.46);
+    --sheet:rgba(255,255,255,.62); --sheet-deep:rgba(255,255,255,.78);
+    --edge:rgba(255,255,255,.9); --edge-soft:rgba(255,255,255,.55);
+    --primary:#2563eb; --primary-tint:rgba(37,99,235,.09);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1920px;height:1080px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:var(--text-1);
+    background:#dfe6ef;
+    background-image:
+      radial-gradient(1000px 700px at 16% 20%, rgba(147,197,253,.85), transparent 60%),
+      radial-gradient(900px 640px at 84% 16%, rgba(199,210,254,.7), transparent 60%),
+      radial-gradient(1100px 760px at 70% 88%, rgba(165,243,252,.65), transparent 58%),
+      radial-gradient(760px 560px at 40% 60%, rgba(255,255,255,.9), transparent 55%);}
+  body::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E")}
+  /* desktop scene */
+  .dicon{position:absolute;top:56px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;font-weight:500;letter-spacing:.015em;color:#1b2733;text-shadow:0 1px 2px rgba(255,255,255,.8)}
+  .dicon .ic{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.66);backdrop-filter:blur(18px);border:1px solid var(--edge-soft);box-shadow:0 10px 26px rgba(30,50,80,.14)}
+  .widget{position:absolute;top:56px;right:64px;width:300px;padding:24px;border-radius:26px;
+    background:var(--sheet-deep);backdrop-filter:blur(54px) saturate(1.5);
+    border:1px solid var(--edge);
+    box-shadow:0 2px 0 rgba(255,255,255,.9) inset, 0 30px 70px rgba(30,50,80,.18)}
+  .widget .lbl{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3)}
+  .widget .t{font-size:44px;font-weight:600;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+  .widget .s{font-size:13.5px;font-weight:500;color:var(--text-2);margin-top:2px}
+  .widget .agenda{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+  .widget .ev{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500;color:var(--text-2)}
+  .widget .ev i{width:7px;height:7px;border-radius:2px;background:var(--primary)}
+  .widget .ev b{color:var(--text-1);font-weight:600}
+  .widget .ev small{margin-left:auto;font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+  /* sheets: two parallax planes — deep plate behind, crisp plate front */
+  .sheet-deep,.sheet-front{position:absolute;border-radius:30px}
+  .sheet-deep{inset:-10px -14px 6px;background:rgba(255,255,255,.28);backdrop-filter:blur(80px) saturate(1.35);
+    border:1px solid rgba(255,255,255,.5);box-shadow:0 40px 90px rgba(30,50,80,.22)}
+  .sheet-front{inset:0;background:var(--sheet);backdrop-filter:blur(26px) saturate(1.6);
+    border:1px solid var(--edge);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95), 0 18px 44px rgba(30,50,80,.16)}
+  /* bar */
+  .bar-wrap{position:absolute;left:50%;bottom:26px;translate:-50% 0;width:max-content}
+  .bar-stage{position:relative;padding:0}
+  .bar-stage .sheet-deep{border-radius:34px}
+  .bar-stage .sheet-front{border-radius:34px}
+  .bar{position:relative;display:flex;align-items:center;gap:8px;height:74px;padding:0 15px}
+  .tile{position:relative;width:48px;height:48px;border-radius:13px;display:grid;place-items:center;
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4), 0 5px 12px rgba(30,50,80,.22)}
+  .tile svg{width:24px;height:24px}
+  .run{position:absolute;bottom:-8px;left:50%;translate:-50% 0;width:16px;height:4px;border-radius:2px;background:var(--primary)}
+  .dot{position:absolute;bottom:-8px;left:50%;translate:-50% 0;width:4px;height:4px;border-radius:50%;background:rgba(16,20,24,.35)}
+  .sz{display:flex;align-items:center;gap:10px;height:50px;padding:0 18px;border-radius:25px;white-space:nowrap;
+    background:rgba(255,255,255,.72);border:1px solid rgba(16,20,24,.08);box-shadow:inset 0 1px 0 #fff, 0 2px 6px rgba(30,50,80,.08);
+    color:var(--text-3);font-size:14px;font-weight:500}
+  .kbd{font-size:11px;font-weight:600;letter-spacing:.04em;padding:3px 8px;border-radius:7px;background:#fff;border:1px solid rgba(16,20,24,.1);color:var(--text-3)}
+  .sep{width:1px;height:36px;background:linear-gradient(rgba(16,20,24,0),rgba(16,20,24,.14),rgba(16,20,24,0));margin:0 5px}
+  .tray{display:flex;align-items:center;gap:15px;color:var(--text-2)}
+  .tray svg{width:17px;height:17px}
+  .clock{text-align:right;line-height:1.35;font-size:13.5px;font-weight:500;font-variant-numeric:tabular-nums}
+  .clock small{display:block;color:var(--text-3);font-weight:400;font-size:12px}
+  /* search sheet */
+  .panel{position:absolute;left:50%;bottom:132px;translate:-50% 0;width:790px;display:none}
+  body[data-state=search] .panel{display:block}
+  .panel .sheet-front{position:relative} /* in-flow so the panel has height; deep sheet stays behind */
+  .panel .inner{position:relative;padding:26px 30px 18px}
+  .q{display:flex;align-items:center;gap:14px;height:58px;padding:0 20px;border-radius:16px;font-size:17px;font-weight:500;
+    background:#fff;border:1.5px solid var(--primary);box-shadow:0 0 0 4px var(--primary-tint), 0 2px 8px rgba(30,50,80,.08)}
+  .q .caret{width:2px;height:22px;background:var(--primary);animation:blink 1.1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .q .mic{margin-left:auto;color:var(--text-3)}
+  .group{margin-top:20px}
+  .group h4{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin:0 6px 10px}
+  .row{display:flex;align-items:center;gap:14px;padding:9px 14px;border-radius:14px;font-size:14.5px;font-weight:500;color:var(--text-1)}
+  .row .tile{width:38px;height:38px;border-radius:11px}
+  .row .tile svg{width:20px;height:20px}
+  .row.sel{background:var(--primary-tint);box-shadow:inset 0 0 0 1px rgba(37,99,235,.35)}
+  .row .sub{margin-left:auto;font-size:12.5px;font-weight:400;color:var(--text-3)}
+  .ai{margin-top:20px;padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.66);border:1px solid rgba(16,20,24,.08);box-shadow:inset 0 1px 0 #fff}
+  .ai b{color:var(--primary);font-size:13.5px;font-weight:600}
+  .ai p{font-size:13px;color:var(--text-2);margin-top:6px;line-height:1.55}
+  .foot{display:flex;gap:18px;margin-top:16px;padding-top:13px;border-top:1px solid rgba(16,20,24,.08);font-size:12px;color:var(--text-3)}
+  .foot b{color:var(--text-1);font-weight:600}
+</style></head>
+<body>
+  <div class="dicon" style="left:56px"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1b2733" stroke-width="1.8"><path d="M3 7c0-1.1.9-2 2-2h4.2l2 2H19c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2z"/></svg></span>Projects</div>
+  <div class="dicon" style="left:164px"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1b2733" stroke-width="1.8"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg></span>Downloads</div>
+  <div class="widget">
+    <div class="lbl">Today</div>
+    <div class="t">10:24</div>
+    <div class="s">Friday, December 5 · Partly cloudy, 7°C</div>
+    <div class="agenda">
+      <div class="ev"><i></i><b>Q4 review</b>&nbsp;with Finance<small>11:00</small></div>
+      <div class="ev"><i></i><b>Ship v0.3</b> build<small>13:30</small></div>
+      <div class="ev"><i></i><b>1 on 1</b> · Ana<small>15:15</small></div>
+    </div>
+  </div>
+
+  <div class="panel"><div class="sheet-deep" style="inset:-8px -12px 4px"></div><div class="sheet-front"><div class="inner">
+    <div class="q"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>report<span class="caret"></span><span class="mic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></span></div>
+    <div class="group"><h4>Apps</h4>
+      <div class="row sel"><span class="tile" style="background:linear-gradient(150deg,#38bdf8,#1d4ed8)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.6 3 14.4 0 18M12 3C9 6.6 9 17.4 12 21"/></svg></span>Google Chrome<span class="sub">Pinned · Enter to open</span></div>
+      <div class="row"><span class="tile" style="background:linear-gradient(150deg,#818cf8,#4338ca)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="11" width="3.4" height="9" rx="1"/><rect x="10.3" y="6" width="3.4" height="14" rx="1"/><rect x="16.6" y="2.5" width="3.4" height="17.5" rx="1"/></svg></span>Report — Q4 · Financial Reports<span class="sub">Recent</span></div>
+    </div>
+    <div class="group"><h4>Files</h4>
+      <div class="row"><span class="tile" style="background:linear-gradient(150deg,#34d399,#047857)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 3h9l3.5 3.5V21H6z"/><path d="M9 10.5h6M9 14h6"/></svg></span>quarterly-report-final.xlsx<span class="sub">Documents · 2 h ago</span></div>
+      <div class="row"><span class="tile" style="background:linear-gradient(150deg,#fb923c,#c2410c)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 7c0-1.1.9-2 2-2h4.2l2 2H19c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2z"/></svg></span>report_assets<span class="sub">Folder · 41 items</span></div>
+    </div>
+    <div class="ai"><b>Ask AI — Ollama · llama3.1</b><p>“Summarize the reports from last week and list the risks” — answers from your files first, with citations.</p></div>
+    <div class="foot"><span><b>↑↓</b> navigate</span><span><b>↵</b> open</span><span><b>Ctrl+↵</b> as admin</span><span><b>esc</b> close</span></div>
+  </div></div></div>
+
+  <div class="bar-wrap"><div class="bar-stage">
+    <div class="sheet-deep"></div><div class="sheet-front"></div>
+    <div class="bar">
+      <div class="tile" style="background:linear-gradient(150deg,#60a5fa,#1e40af)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z" opacity=".92"/></svg></div>
+      <div class="sz"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Search apps, files, AI…</span><span class="kbd">Alt S</span></div>
+      <div class="sep"></div>
+      <div class="tile" style="background:linear-gradient(150deg,#818cf8,#4338ca)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="11" width="3.4" height="9" rx="1"/><rect x="10.3" y="6" width="3.4" height="14" rx="1"/><rect x="16.6" y="2.5" width="3.4" height="17.5" rx="1"/></svg><span class="run"></span></div>
+      <div class="tile" style="background:linear-gradient(150deg,#38bdf8,#1d4ed8)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.6 3 14.4 0 18M12 3C9 6.6 9 17.4 12 21"/></svg><span class="run"></span></div>
+      <div class="tile" style="background:linear-gradient(150deg,#34d399,#047857)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 7c0-1.1.9-2 2-2h4.2l2 2H19c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2z"/></svg><span class="dot"></span></div>
+      <div class="tile" style="background:linear-gradient(150deg,#f472b6,#be185d)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+      <div class="sep"></div>
+      <div class="tray">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#33404d" stroke-width="1.8"><path d="M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10.5 10.5 0 0 1 13 0M8.5 16a6 6 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.2" fill="#33404d" stroke="none"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#33404d" stroke-width="1.8"><path d="M11 5 5 9H2v6h3l6 4zM15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#33404d" stroke-width="1.8"><rect x="2" y="8" width="17" height="8" rx="2"/><path d="M21.5 11v2" stroke-width="2.6"/><rect x="4" y="10" width="10" height="4" rx="1" fill="#16a34a" stroke="none"/></svg>
+        <div class="clock">10:24<small>12/05/2026</small></div>
+      </div>
+    </div>
+  </div></div>
+<script>document.body.dataset.state = new URLSearchParams(location.search).get("state") || "taskbar";</script>
+</body></html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- R4 "Chrome Bloom" — polished metal + iridescent sheen, graphite scene, warm amber accent against cold metal. Refs: 21st.dev HextaUI dark solids; Refero JetBrains black-stage craft; brushed-metal industrial device language. Type: Inter 400/500/600. No emoji. -->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --text-1:#20262d; --text-1d:#e8edf2; --text-2:#5a646f; --text-3:#8a94a0;
+    --metal:linear-gradient(180deg,#f2f5f8 0%,#d9e0e7 18%,#aeb8c2 44%,#cfd7de 56%,#eef2f6 78%,#9aa5b0 100%);
+    --metal-dark:linear-gradient(180deg,#3a424c 0%,#242a31 40%,#1c2126 60%,#2e353d 100%);
+    --accent:#ea580c; --accent-hi:#fb923c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1920px;height:1080px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#e8edf2;
+    background:#171b20;
+    background-image:
+      radial-gradient(1100px 720px at 20% 18%, rgba(96,116,140,.35), transparent 62%),
+      radial-gradient(900px 640px at 82% 30%, rgba(70,84,104,.4), transparent 60%),
+      radial-gradient(1200px 780px at 60% 92%, rgba(234,88,12,.10), transparent 58%);}
+  body::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E")}
+  .dicon{position:absolute;top:56px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;font-weight:500;letter-spacing:.015em;color:#b7c1cc}
+  .dicon .ic{width:50px;height:50px;border-radius:13px;display:grid;place-items:center;background:var(--metal-dark);border:1px solid rgba(232,237,242,.14);box-shadow:inset 0 1px 0 rgba(232,237,242,.14), 0 10px 24px rgba(0,0,0,.4)}
+  .widget{position:absolute;top:56px;right:64px;width:300px;padding:24px;border-radius:22px;background:var(--metal-dark);
+    border:1px solid rgba(232,237,242,.16);
+    box-shadow:inset 0 1px 0 rgba(232,237,242,.16), inset 0 -1px 0 rgba(0,0,0,.5), 0 26px 60px rgba(0,0,0,.5)}
+  .widget .lbl{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3)}
+  .widget .t{font-size:44px;font-weight:600;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+  .widget .s{font-size:13.5px;font-weight:500;color:var(--text-3);margin-top:2px}
+  .widget .meter{margin-top:18px;padding-top:16px;border-top:1px solid rgba(232,237,242,.1);display:flex;align-items:center;gap:12px}
+  .widget .meter span{font-size:12px;font-weight:600;color:var(--text-3);font-variant-numeric:tabular-nums}
+  .widget .meter .bar{flex:1;height:5px;border-radius:3px;background:rgba(232,237,242,.08)}
+  .widget .meter .bar i{display:block;height:100%;width:42%;background:linear-gradient(90deg,var(--accent),var(--accent-hi));border-radius:3px}
+  /* metal surface recipe: brushed gradient + hairlines + iridescent corner */
+  .metal{position:relative;border-radius:22px;background:var(--metal);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(0,0,0,.35), 0 26px 60px rgba(0,0,0,.5)}
+  .metal::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(255,255,255,.045) 3px 4px)}
+  .metal::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.5;
+    background:conic-gradient(from 200deg at 88% 118%, rgba(56,189,248,.22), rgba(232,121,249,.16) 22%, transparent 38%)}
+  /* bar */
+  .bar-wrap{position:absolute;left:50%;bottom:26px;translate:-50% 0}
+  .bar{position:relative;z-index:1;display:flex;align-items:center;gap:8px;height:72px;padding:0 15px;border-radius:22px}
+  .tile{position:relative;width:47px;height:47px;border-radius:12px;display:grid;place-items:center;
+    background:var(--metal-dark);border:1px solid rgba(232,237,242,.16);
+    box-shadow:inset 0 1px 0 rgba(232,237,242,.2), 0 4px 10px rgba(0,0,0,.45)}
+  .tile svg{width:23px;height:23px;stroke:#d5dde4}
+  .tile.hot{border-color:rgba(251,146,60,.6);box-shadow:inset 0 1px 0 rgba(232,237,242,.2), 0 0 16px rgba(234,88,12,.35)}
+  .tile.hot svg{stroke:var(--accent-hi)}
+  .run{position:absolute;bottom:-8px;left:50%;translate:-50% 0;width:15px;height:3px;border-radius:2px;background:var(--accent);box-shadow:0 0 8px rgba(234,88,12,.7)}
+  .sz{position:relative;z-index:1;display:flex;align-items:center;gap:10px;height:49px;padding:0 17px;border-radius:14px;white-space:nowrap;
+    background:var(--metal-dark);border:1px solid rgba(232,237,242,.16);box-shadow:inset 0 1px 0 rgba(232,237,242,.16);
+    color:var(--text-3);font-size:14px;font-weight:500}
+  .kbd{font-size:11px;font-weight:600;letter-spacing:.04em;padding:3px 8px;border-radius:6px;background:rgba(232,237,242,.08);border:1px solid rgba(232,237,242,.16);color:var(--text-3)}
+  .sep{width:1px;height:34px;margin:0 4px;position:relative;z-index:1;background:linear-gradient(rgba(0,0,0,.3),rgba(255,255,255,.7),rgba(0,0,0,.3))}
+  .tray{position:relative;z-index:1;display:flex;align-items:center;gap:15px;color:var(--text-2)}
+  .tray svg{width:17px;height:17px}
+  .clock{text-align:right;line-height:1.35;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-1)}
+  .clock small{display:block;color:var(--text-2);font-weight:500;font-size:12px}
+  /* search: dark brushed slab */
+  .panel{position:absolute;left:50%;bottom:124px;translate:-50% 0;width:790px;padding:26px 30px 18px;display:none;
+    background:var(--metal-dark);border-radius:24px;border:1px solid rgba(232,237,242,.16);
+    box-shadow:inset 0 1px 0 rgba(232,237,242,.18), 0 50px 110px rgba(0,0,0,.6)}
+  .panel::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(232,237,242,.018) 3px 4px)}
+  body[data-state=search] .panel{display:block}
+  .q{position:relative;display:flex;align-items:center;gap:14px;height:58px;padding:0 20px;border-radius:14px;font-size:17px;font-weight:500;
+    background:rgba(9,12,15,.6);border:1px solid rgba(251,146,60,.5);box-shadow:inset 0 1px 0 rgba(232,237,242,.06), 0 0 0 4px rgba(234,88,12,.1)}
+  .q .caret{width:2px;height:22px;background:var(--accent-hi);animation:blink 1.1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .q .mic{margin-left:auto;color:var(--text-3)}
+  .group{position:relative;margin-top:20px}
+  .group h4{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin:0 6px 10px}
+  .row{position:relative;display:flex;align-items:center;gap:14px;padding:9px 14px;border-radius:13px;font-size:14.5px;font-weight:500}
+  .row .tile{width:38px;height:38px;border-radius:11px}
+  .row .tile svg{width:19px;height:19px}
+  .row.sel{background:rgba(234,88,12,.10);box-shadow:inset 0 0 0 1px rgba(251,146,60,.45)}
+  .row .sub{margin-left:auto;font-size:12.5px;font-weight:400;color:var(--text-3)}
+  .ai{position:relative;margin-top:20px;padding:16px 18px;border-radius:14px;background:rgba(232,237,242,.04);border:1px solid rgba(232,237,242,.12)}
+  .ai b{color:var(--accent-hi);font-size:13.5px;font-weight:600}
+  .ai p{font-size:13px;color:var(--text-3);margin-top:6px;line-height:1.55}
+  .foot{position:relative;display:flex;gap:18px;margin-top:16px;padding-top:13px;border-top:1px solid rgba(232,237,242,.1);font-size:12px;color:var(--text-3)}
+  .foot b{color:var(--text-1d);font-weight:600}
+</style></head>
+<body>
+  <div class="dicon" style="left:56px"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d5dde4" stroke-width="1.8"><path d="M3 7c0-1.1.9-2 2-2h4.2l2 2H19c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2z"/></svg></span>Projects</div>
+  <div class="dicon" style="left:164px"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d5dde4" stroke-width="1.8"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg></span>Downloads</div>
+  <div class="widget">
+    <div class="lbl">Machine</div>
+    <div class="t">10:24</div>
+    <div class="s">Friday, December 5 · 7°C, overcast</div>
+    <div class="meter"><span>CPU</span><span class="bar"><i></i></span><span>42%</span></div>
+    <div class="meter"><span>GPU</span><span class="bar"><i style="width:23%"></i></span><span>23%</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="q"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>report<span class="caret"></span><span class="mic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></span></div>
+    <div class="group"><h4>Apps</h4>
+      <div class="row sel"><span class="tile hot"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.6 3 14.4 0 18M12 3C9 6.6 9 17.4 12 21"/></svg></span>Google Chrome<span class="sub">Pinned · Enter to open</span></div>
+      <div class="row"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="4" y="11" width="3.4" height="9" rx="1"/><rect x="10.3" y="6" width="3.4" height="14" rx="1"/><rect x="16.6" y="2.5" width="3.4" height="17.5" rx="1"/></svg></span>Report — Q4 · Financial Reports<span class="sub">Recent</span></div>
+    </div>
+    <div class="group"><h4>Files</h4>
+      <div class="row"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M6 3h9l3.5 3.5V21H6z"/><path d="M9 10.5h6M9 14h6"/></svg></span>quarterly-report-final.xlsx<span class="sub">Documents · 2 h ago</span></div>
+      <div class="row"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 7c0-1.1.9-2 2-2h4.2l2 2H19c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2z"/></svg></span>report_assets<span class="sub">Folder · 41 items</span></div>
+    </div>
+    <div class="ai"><b>Ask AI — Ollama · llama3.1</b><p>“Summarize the reports from last week and list the risks” — answers from your files first, with citations.</p></div>
+    <div class="foot"><span><b>↑↓</b> navigate</span><span><b>↵</b> open</span><span><b>Ctrl+↵</b> as admin</span><span><b>esc</b> close</span></div>
+  </div>
+
+  <div class="bar-wrap"><div class="bar metal">
+    <div class="sz" style="margin-right:2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Search apps, files, AI…</span><span class="kbd">Alt S</span></div>
+    <div class="sep"></div>
+    <div class="tile hot"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="4" y="11" width="3.4" height="9" rx="1"/><rect x="10.3" y="6" width="3.4" height="14" rx="1"/><rect x="16.6" y="2.5" width="3.4" height="17.5" rx="1"/></svg><span class="run"></span></div>
+    <div class="tile hot"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.6 3 14.4 0 18M12 3C9 6.6 9 17.4 12 21"/></svg><span class="run"></span></div>
+    <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 7c0-1.1.9-2 2-2h4.2l2 2H19c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2z"/></svg></div>
+    <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+    <div class="sep"></div>
+    <div class="tray">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10.5 10.5 0 0 1 13 0M8.5 16a6 6 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 5 9H2v6h3l6 4zM15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="8" width="17" height="8" rx="2"/><path d="M21.5 11v2" stroke-width="2.6"/><rect x="4" y="10" width="10" height="4" rx="1" fill="#ea580c" stroke="none"/></svg>
+      <div class="clock">10:24<small>12/05/2026</small></div>
+    </div>
+  </div></div>
+<script>document.body.dataset.state = new URLSearchParams(location.search).get("state") || "taskbar";</script>
+</body></html>
